@@ -1,0 +1,28 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: watch-demo-app
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      - PORT=8083
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+      - STATIC_DIR=/app/apps/web/dist
+      - DATABASE_URL=/app/data/watchdemo.sqlite
+      - JWT_SECRET=${JWT_SECRET:-}
+      - INITIAL_ADMIN_INVITE_CODE=${INITIAL_ADMIN_INVITE_CODE:-WATCHDEMO-ADMIN-INIT}
+      - ALLOHA_TOKEN=${ALLOHA_TOKEN:-}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - TMDB_API_KEY=${TMDB_API_KEY:-}
+      - KINOPOISK_API_KEY=${KINOPOISK_API_KEY:-}
+      - OMDB_API_KEY=${OMDB_API_KEY:-}
+      - ADMIN_PANEL_PATH=${ADMIN_PANEL_PATH:-}
+    volumes:
+      # База лежит в папке ./data на хосте — видно и легко бэкапить.
+      # Чтобы перенести свою базу: остановите app, положите watchdemo.sqlite (+ -wal/-shm) в ./data, запустите снова.
+      - ./data:/app/data
+

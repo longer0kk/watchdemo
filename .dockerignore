@@ -1,0 +1,14 @@
+node_modules
+apps/*/node_modules
+apps/server/data
+dist
+.git
+.todo
+.env
+.env.example
+*.log
+.tmp*
+Dockerfile
+docker-compose.yml
+README.md
+SPECIFICATION.md
