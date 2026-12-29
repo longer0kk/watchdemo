@@ -189,7 +189,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
             cursor: 'pointer',
             color: subTab === 'personal' ? '#ffffff' : 'var(--text-secondary)',
             background: subTab === 'personal'
-              ? 'linear-gradient(135deg, var(--accent) 0%, #6d28d9 100%)'
+              ? 'linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%)'
               : 'var(--bg-card)',
             border: `1px solid ${subTab === 'personal' ? 'var(--accent)' : 'var(--border-subtle)'}`,
             boxShadow: subTab === 'personal' ? 'var(--shadow-glow)' : 'none',
@@ -226,7 +226,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
             cursor: 'pointer',
             color: subTab === 'upcoming' ? '#ffffff' : 'var(--text-secondary)',
             background: subTab === 'upcoming'
-              ? 'linear-gradient(135deg, var(--accent) 0%, #6d28d9 100%)'
+              ? 'linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%)'
               : 'var(--bg-card)',
             border: `1px solid ${subTab === 'upcoming' ? 'var(--accent)' : 'var(--border-subtle)'}`,
             boxShadow: subTab === 'upcoming' ? 'var(--shadow-glow)' : 'none',
@@ -347,7 +347,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
                           <span style={{
                             fontSize: '11px',
                             fontWeight: 700,
-                            color: '#a78bfa',
+                            color: 'var(--accent-soft)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '5px',
@@ -448,7 +448,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
                           position: 'absolute',
                           top: '8px',
                           left: '8px',
-                          background: 'rgba(124, 58, 237, 0.92)',
+                          background: 'rgba(184, 50, 58, 0.92)',
                           color: '#ffffff',
                           fontSize: '10px',
                           fontWeight: 700,
@@ -479,7 +479,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
                             📅 {formatReleaseDate(rel.releaseDate, item.releaseYear)}
                           </span>
                           {daysLabel && (
-                            <span style={{ color: '#a78bfa', fontSize: '10px', flexShrink: 0 }}>{daysLabel}</span>
+                            <span style={{ color: 'var(--accent-soft)', fontSize: '10px', flexShrink: 0 }}>{daysLabel}</span>
                           )}
                         </div>
                       </div>
@@ -679,7 +679,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
                         </span>
                         {daysLabel && (
                           <span style={{
-                            color: '#a78bfa',
+                            color: 'var(--accent-soft)',
                             fontSize: '10px',
                             fontWeight: 700,
                             flexShrink: 0,

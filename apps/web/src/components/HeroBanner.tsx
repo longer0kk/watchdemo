@@ -15,13 +15,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer
       width: '100%',
       maxWidth: '100%',
       minWidth: 0,
-      minHeight: '440px',
+      minHeight: 'clamp(300px, 34vw, 440px)',
       borderRadius: 'var(--radius-lg)',
       overflow: 'hidden',
       marginBottom: '32px',
       display: 'flex',
       alignItems: 'flex-end',
-      padding: '40px',
+      padding: 'clamp(22px, 3vw, 40px)',
       background: `url(${item.backdropUrl}) center/cover no-repeat`,
       boxShadow: 'var(--shadow-card)',
       border: '1px solid var(--border-subtle)',
@@ -31,12 +31,12 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer
       <div style={{
         position: 'absolute',
         inset: 0,
-        background: 'linear-gradient(0deg, #0b0b0e 10%, rgba(11, 11, 14, 0.75) 50%, rgba(11, 11, 14, 0.2) 100%)',
+        background: 'linear-gradient(0deg, #09090b 10%, rgba(9, 9, 11, 0.76) 52%, rgba(9, 9, 11, 0.22) 100%)',
       }} />
       <div style={{
         position: 'absolute',
         inset: 0,
-        background: 'linear-gradient(90deg, #0b0b0e 0%, rgba(11, 11, 14, 0.8) 45%, transparent 100%)',
+        background: 'linear-gradient(90deg, #09090b 0%, rgba(9, 9, 11, 0.82) 45%, transparent 100%)',
       }} />
 
       {/* Контент */}
@@ -96,7 +96,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer
         {/* Название */}
         <h1 className="hero-title" style={{
           fontFamily: 'var(--font-heading)',
-          fontSize: '38px',
+          fontSize: 'clamp(24px, 2.8vw, 38px)',
           fontWeight: 800,
           color: '#ffffff',
           lineHeight: 1.15,

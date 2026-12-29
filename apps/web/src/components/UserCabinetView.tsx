@@ -626,7 +626,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                         <div style={{
                           width: `${record.percent || 0}%`,
                           height: '100%',
-                          background: 'linear-gradient(90deg, var(--accent) 0%, #a855f7 100%)',
+                          background: 'linear-gradient(90deg, var(--accent-dark) 0%, var(--accent-soft) 100%)',
                           borderRadius: '2px',
                         }} />
                       </div>
@@ -674,6 +674,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
       {editingRecord && (
         <EditRecordModal
           record={editingRecord}
+          currentTab={activeTab}
           onClose={() => setEditingRecord(null)}
           onSave={handleSaveEdit}
         />
@@ -685,10 +686,11 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
 // Модальное окно редактирования записи списка
 const EditRecordModal: React.FC<{
   record: UserMediaRecord;
+  currentTab: ListStatus;
   onClose: () => void;
   onSave: (data: { status: ListStatus; progressMinutes: number; durationMinutes: number; season: number; episode: number }) => void;
-}> = ({ record, onClose, onSave }) => {
-  const [status, setStatus] = useState<ListStatus>(record.status);
+}> = ({ record, currentTab, onClose, onSave }) => {
+  const [status, setStatus] = useState<ListStatus>(currentTab);
   const [progressMinutes, setProgressMinutes] = useState(Math.round((record.progressSeconds || 0) / 60));
   const [durationMinutes, setDurationMinutes] = useState(Math.round((record.durationSeconds || 0) / 60) || record.media.durationMinutes || 0);
   const [season, setSeason] = useState(record.currentSeason || 1);

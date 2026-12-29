@@ -97,11 +97,60 @@ test('01. Смена списка, частичная правка и сняти
     row.durationSeconds, row.translationId, row.isBookmarked], ['watching', 3, 7, 825, 2401, 'v', false]);
   await track('update', { mediaId, status: 'watching', durationSeconds: 2500 });
   assert.equal((await status(mediaId)).progressSeconds, 825);
-  await track('update', { mediaId, status: 'planned' });
+  await track('bookmark', { mediaId, bookmarked: true });
   await track(mediaId, undefined, 'DELETE');
   assert.equal((await status(mediaId)).isBookmarked, true);
   await track('bookmark', { mediaId, bookmarked: false });
   assert.equal(await status(mediaId), null);
+});
+
+test('Перенос между категориями удаляет запись из старой категории и сохраняет прогресс', async () => {
+  const { track, status } = account('move_categories');
+  const tv = media(900777, 'tv');
+  db.media.upsert(tv);
+  const mediaId = tv.id;
+
+  const onlyIn = async (expected) => {
+    const lists = await track('lists');
+    for (const key of ['watching', 'planned', 'completed', 'dropped']) {
+      const found = lists[key].some((r) => r.mediaId === mediaId);
+      assert.equal(found, key === expected, `expected ${mediaId} in ${expected}, but in ${key}: ${found}`);
+    }
+  };
+
+  await track('progress', { mediaId, season: 2, episode: 4, progressSeconds: 600, durationSeconds: 2400, translationId: 'ru1' });
+  await onlyIn('watching');
+
+  // Bookmark while watching is allowed independently
+  await track('bookmark', { mediaId, bookmarked: true });
+  const both = await track('lists');
+  assert.equal(both.watching.some((r) => r.mediaId === mediaId), true);
+  assert.equal(both.planned.some((r) => r.mediaId === mediaId), true);
+
+  // Moving to completed clears bookmark and leaves it ONLY in completed
+  await track('update', { mediaId, status: 'completed' });
+  await onlyIn('completed');
+
+  // Moving to planned moves it out of completed into planned, preserving progress
+  await track('update', { mediaId, status: 'planned' });
+  await onlyIn('planned');
+  let row = await status(mediaId);
+  assert.deepEqual([row.status, row.isBookmarked, row.currentSeason, row.currentEpisode, row.progressSeconds, row.translationId],
+    ['planned', true, 2, 4, 600, 'ru1']);
+
+  // Moving from planned to watching clears bookmark
+  await track('update', { mediaId, status: 'watching' });
+  await onlyIn('watching');
+
+  // Moving via setStatus to dropped and then to planned leaves zero duplicates
+  await track('status', { mediaId, status: 'dropped' });
+  await onlyIn('dropped');
+  await track('status', { mediaId, status: 'planned' });
+  await onlyIn('planned');
+  await track('status', { mediaId, status: 'watching' });
+  await onlyIn('watching');
+  row = await status(mediaId);
+  assert.deepEqual([row.currentSeason, row.currentEpisode, row.progressSeconds, row.translationId], [2, 4, 600, 'ru1']);
 });
 
 test('02. Откат при ошибке истории, повтор, задержка и намеренная перемотка', async () => {

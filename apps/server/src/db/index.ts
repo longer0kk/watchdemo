@@ -624,6 +624,7 @@ export const db = {
               auto_advanced_at = ?,
               translation_id = COALESCE(?, translation_id),
               translation_name = COALESCE(?, translation_name),
+              is_bookmarked = CASE WHEN ? = 'completed' THEN 0 ELSE is_bookmarked END,
               last_playback_at = ?
           WHERE id = ?
         `).run(
@@ -636,6 +637,7 @@ export const db = {
           params.autoAdvancedAt ?? null,
           trId,
           trName,
+          params.status,
           now,
           params.id
         );
@@ -664,26 +666,25 @@ export const db = {
     markWithoutEpisode(id: string, userId: string, mediaId: string): void {
       // Если позиция уже была, сохраняем её. Для новой отметки серия неизвестна.
       sqlite.prepare(`
-        INSERT INTO user_media_status (id, user_id, media_id, status, current_season, current_episode, updated_at)
-        VALUES (?, ?, ?, 'completed', NULL, NULL, ?)
-        ON CONFLICT(id) DO UPDATE SET status = 'completed', updated_at = excluded.updated_at
+        INSERT INTO user_media_status (id, user_id, media_id, status, is_bookmarked, current_season, current_episode, updated_at)
+        VALUES (?, ?, ?, 'completed', 0, NULL, NULL, ?)
+        ON CONFLICT(id) DO UPDATE SET status = 'completed', is_bookmarked = 0, updated_at = excluded.updated_at
       `).run(id, userId, mediaId, Date.now());
     },
     setStatus(id: string, userId: string, mediaId: string, status: string): void {
-      if (status === 'planned') {
-        this.setBookmark(id, userId, mediaId, true);
-        return;
-      }
       const existing = sqlite.prepare('SELECT id FROM user_media_status WHERE id = ?').get(id);
       const now = Date.now();
+      const isBookmarked = status === 'planned' ? 1 : 0;
 
       if (existing) {
-        sqlite.prepare("UPDATE user_media_status SET status = ?, updated_at = ?, auto_advanced_at = NULL WHERE id = ?").run(status, now, id);
+        sqlite.prepare(
+          'UPDATE user_media_status SET status = ?, is_bookmarked = ?, updated_at = ?, auto_advanced_at = NULL WHERE id = ?'
+        ).run(status, isBookmarked, now, id);
       } else {
         sqlite.prepare(`
-          INSERT INTO user_media_status (id, user_id, media_id, status, updated_at)
-          VALUES (?, ?, ?, ?, ?)
-        `).run(id, userId, mediaId, status, now);
+          INSERT INTO user_media_status (id, user_id, media_id, status, is_bookmarked, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).run(id, userId, mediaId, status, isBookmarked, now);
       }
     },
     getListRows(userId: string) {
@@ -733,19 +734,25 @@ export const db = {
     }): void {
       const existing = sqlite.prepare('SELECT id FROM user_media_status WHERE id = ?').get(params.id);
       const now = Date.now();
+      const isBookmarked = params.status === 'planned' ? 1 : 0;
       if (existing) {
         sqlite.prepare(`
           UPDATE user_media_status
-          SET status = CASE WHEN ? = 'planned' THEN status ELSE ? END,
-              current_season = ?, current_episode = ?, progress_seconds = ?, duration_seconds = ?, updated_at = ?, auto_advanced_at = NULL,
-              is_bookmarked = CASE WHEN ? = 'planned' THEN 1 ELSE is_bookmarked END
+          SET status = ?,
+              current_season = ?,
+              current_episode = ?,
+              progress_seconds = ?,
+              duration_seconds = ?,
+              updated_at = ?,
+              auto_advanced_at = NULL,
+              is_bookmarked = ?
           WHERE id = ?
-        `).run(params.status, params.status, params.season, params.episode, params.progressSeconds, params.durationSeconds, now, params.status, params.id);
+        `).run(params.status, params.season, params.episode, params.progressSeconds, params.durationSeconds, now, isBookmarked, params.id);
       } else {
         sqlite.prepare(`
           INSERT INTO user_media_status (id, user_id, media_id, status, current_season, current_episode, progress_seconds, duration_seconds, updated_at, is_bookmarked)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(params.id, params.userId, params.mediaId, params.status, params.season, params.episode, params.progressSeconds, params.durationSeconds, now, Number(params.status === 'planned'));
+        `).run(params.id, params.userId, params.mediaId, params.status, params.season, params.episode, params.progressSeconds, params.durationSeconds, now, isBookmarked);
       }
     },
     remove(id: string): void {

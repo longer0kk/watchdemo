@@ -413,7 +413,7 @@ export const Filters: React.FC<FiltersProps> = ({
         {/* Правая часть: Актер, Год, Рейтинг, Тип и Сброс */}
         <div className="filters-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           {/* Поиск и выпадающий список актеров */}
-          <div ref={dropdownRef} style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+          <div ref={dropdownRef} className="filter-actor-wrap" style={{ position: 'relative', display: 'flex', alignItems: 'center', minWidth: 0 }}>
             <User size={13} style={{ position: 'absolute', left: '10px', color: 'var(--text-muted)', pointerEvents: 'none', zIndex: 2 }} />
             <input
               ref={inputRef}
@@ -547,11 +547,11 @@ export const Filters: React.FC<FiltersProps> = ({
                           padding: '6px 10px',
                           borderRadius: 'var(--radius-sm)',
                           background: isSelected
-                            ? 'rgba(139, 92, 246, 0.2)'
+                            ? 'rgba(184, 50, 58, 0.2)'
                             : isHighlighted
                               ? 'var(--bg-card-hover)'
                               : 'transparent',
-                          border: isSelected ? '1px solid rgba(139, 92, 246, 0.4)' : '1px solid transparent',
+                          border: isSelected ? '1px solid rgba(184, 50, 58, 0.42)' : '1px solid transparent',
                           color: isSelected ? 'var(--accent)' : 'var(--text-primary)',
                           cursor: 'pointer',
                           textAlign: 'left',
@@ -1154,8 +1154,8 @@ export const Filters: React.FC<FiltersProps> = ({
                           fontSize: '12px',
                           fontWeight: active ? 700 : 500,
                           color: active ? '#ffffff' : 'var(--text-primary)',
-                          background: active ? 'rgba(139, 92, 246, 0.22)' : 'transparent',
-                          border: active ? '1px solid rgba(139, 92, 246, 0.45)' : '1px solid transparent',
+                          background: active ? 'rgba(184, 50, 58, 0.22)' : 'transparent',
+                          border: active ? '1px solid rgba(184, 50, 58, 0.45)' : '1px solid transparent',
                           cursor: 'pointer',
                           textAlign: 'left',
                           width: '100%',

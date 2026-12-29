@@ -108,7 +108,7 @@ const ChronologyRow: React.FC<{
         cursor: isCurrent ? 'default' : 'pointer',
         borderBottom: isLast ? 'none' : '1px dashed var(--border-subtle)',
         borderRadius: 'var(--radius-sm)',
-        background: hovered && !isCurrent ? 'rgba(124, 58, 237, 0.08)' : 'transparent',
+        background: hovered && !isCurrent ? 'rgba(184, 50, 58, 0.08)' : 'transparent',
         transition: 'var(--transition)',
       }}
     >
@@ -138,8 +138,8 @@ const ChronologyRow: React.FC<{
           fontSize: '10px',
           fontWeight: 700,
           color: 'var(--accent)',
-          border: '1px solid rgba(124, 58, 237, 0.4)',
-          background: 'rgba(124, 58, 237, 0.12)',
+          border: '1px solid rgba(184, 50, 58, 0.4)',
+          background: 'rgba(184, 50, 58, 0.12)',
           padding: '2px 8px',
           borderRadius: 'var(--radius-full)',
           whiteSpace: 'nowrap',
@@ -187,7 +187,7 @@ const ActorBadge: React.FC<{ actor: { name: string; character: string; avatarUrl
           width: '32px',
           height: '32px',
           borderRadius: '50%',
-          background: 'linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)',
+          background: 'linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -779,12 +779,12 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'linear-gradient(0deg, #0b0b0e 12%, rgba(11, 11, 14, 0.72) 55%, rgba(11, 11, 14, 0.2) 100%)',
+          background: 'linear-gradient(0deg, #09090b 12%, rgba(9, 9, 11, 0.74) 55%, rgba(9, 9, 11, 0.22) 100%)',
         }} />
         <div style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(circle at 25% 40%, rgba(11, 11, 14, 0.45) 0%, rgba(11, 11, 14, 0.78) 100%)',
+          background: 'radial-gradient(circle at 25% 40%, rgba(9, 9, 11, 0.45) 0%, rgba(9, 9, 11, 0.80) 100%)',
         }} />
 
         {/* Контент Hero блока */}
@@ -792,20 +792,20 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
           position: 'relative',
           zIndex: 10,
           display: 'flex',
-          gap: '36px',
-          padding: '40px',
+          gap: 'clamp(20px, 3vw, 36px)',
+          padding: 'clamp(20px, 3vw, 40px)',
           alignItems: 'flex-start',
         }}>
           {/* Крупный постер 2:3 */}
           <div className="detail-hero-poster" style={{
-            width: '260px',
+            width: 'clamp(180px, 20vw, 260px)',
             flexShrink: 0,
             borderRadius: 'var(--radius-md)',
             overflow: 'hidden',
             boxShadow: 'var(--shadow-hover)',
             border: '1px solid var(--border-highlight)',
             aspectRatio: '2 / 3',
-            backgroundColor: '#16161f',
+            backgroundColor: '#141417',
           }}>
             {!posterError && activeMedia.posterUrl ? (
               <img
@@ -837,7 +837,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
           <div className="detail-hero-info" style={{ flex: 1, minWidth: 0 }}>
             <h1 className="detail-title" style={{
               fontFamily: 'var(--font-heading)',
-              fontSize: '36px',
+              fontSize: 'clamp(24px, 2.6vw, 36px)',
               fontWeight: 800,
               color: '#ffffff',
               lineHeight: 1.2,
@@ -1079,9 +1079,9 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   <span className="player-sync-badge" style={{
                     fontSize: '11px',
                     fontWeight: 600,
-                    color: '#a78bfa',
-                    background: 'rgba(124, 58, 237, 0.14)',
-                    border: '1px solid rgba(124, 58, 237, 0.35)',
+                    color: 'var(--accent-soft)',
+                    background: 'rgba(184, 50, 58, 0.14)',
+                    border: '1px solid rgba(184, 50, 58, 0.35)',
                     padding: '4px 10px',
                     borderRadius: 'var(--radius-sm)',
                     maxWidth: '100%',
@@ -1243,9 +1243,9 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             <div className="player-box" style={{
               width: '100%',
               aspectRatio: '16 / 9',
-              minHeight: '480px',
-              maxHeight: '680px',
-              backgroundColor: '#0a0a0e',
+              minHeight: 'clamp(240px, 40vw, 480px)',
+              maxHeight: '75vh',
+              backgroundColor: '#09090b',
               borderRadius: 'var(--radius-md)',
               overflow: 'hidden',
               border: '1px solid var(--border-highlight)',
@@ -1291,8 +1291,8 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '8px',
-                          background: 'rgba(124, 58, 237, 0.15)',
-                          border: '1px solid rgba(124, 58, 237, 0.4)',
+                          background: 'rgba(184, 50, 58, 0.15)',
+                          border: '1px solid rgba(184, 50, 58, 0.4)',
                           padding: '6px 16px',
                           borderRadius: '20px',
                           fontSize: '13px',
@@ -1333,7 +1333,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                         width: '52px',
                         height: '52px',
                         borderRadius: '50%',
-                        border: '3px solid rgba(124, 58, 237, 0.25)',
+                        border: '3px solid rgba(184, 50, 58, 0.25)',
                         borderTopColor: 'var(--accent)',
                         animation: 'spin 0.9s linear infinite',
                       }} />

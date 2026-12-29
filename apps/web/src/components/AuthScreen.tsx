@@ -52,7 +52,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'radial-gradient(circle at 30% 20%, #16161f 0%, var(--bg-base) 60%)',
+      background: 'radial-gradient(circle at 30% 20%, #191214 0%, var(--bg-main) 62%)',
       padding: '24px',
     }}>
       <div style={{
@@ -70,15 +70,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
             width: '44px',
             height: '44px',
             borderRadius: 'var(--radius-md)',
-            background: 'linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%)',
+            background: 'linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}>
             <Clapperboard size={22} color="#ffffff" />
           </div>
-          <span style={{ fontFamily: 'var(--font-heading)', fontSize: '26px', fontWeight: 800, color: '#ffffff' }}>
-            Watch Demo
+          <span style={{ fontFamily: 'var(--font-heading)', fontSize: '26px', fontWeight: 800 }}>
+            <span style={{ color: '#ffffff' }}>Watch</span>{' '}
+            <span style={{ color: 'var(--accent-soft)' }}>Demo</span>
           </span>
         </div>
         <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)', marginBottom: '26px' }}>

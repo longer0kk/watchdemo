@@ -630,7 +630,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ onSelectMedia }) => {
                             <div style={{
                               width: `${item.seriesProgressPercent ?? 0}%`,
                               height: '100%',
-                              background: 'linear-gradient(90deg, var(--accent) 0%, #a855f7 100%)',
+                              background: 'linear-gradient(90deg, var(--accent-dark) 0%, var(--accent-soft) 100%)',
                               borderRadius: '3px',
                             }} />
                           </div>
@@ -807,8 +807,8 @@ export const StatsView: React.FC<StatsViewProps> = ({ onSelectMedia }) => {
                               fontWeight: 700,
                               padding: '2px 7px',
                               borderRadius: '4px',
-                              background: entry.type === 'tv' ? 'rgba(139, 92, 246, 0.16)' : 'rgba(255, 255, 255, 0.08)',
-                              color: entry.type === 'tv' ? '#c4b5fd' : 'var(--text-secondary)',
+                              background: entry.type === 'tv' ? 'rgba(184, 50, 58, 0.16)' : 'rgba(255, 255, 255, 0.08)',
+                              color: entry.type === 'tv' ? 'var(--accent-soft)' : 'var(--text-secondary)',
                               flexShrink: 0,
                             }}>
                               {entry.type === 'tv' ? `С${entry.season}:Э${entry.episode}` : 'Фильм'}

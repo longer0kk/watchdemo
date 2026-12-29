@@ -72,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
       left: 0,
       right: 0,
       zIndex: 500,
-      backgroundColor: 'rgba(11, 11, 14, 0.92)',
+      backgroundColor: 'rgba(9, 9, 11, 0.94)',
       backdropFilter: 'blur(18px)',
       WebkitBackdropFilter: 'blur(18px)',
       borderBottom: '1px solid var(--border-subtle)',
@@ -81,10 +81,10 @@ export const Header: React.FC<HeaderProps> = ({
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: '24px',
+      gap: '16px',
     }}>
       {/* Логотип и навигация */}
-      <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '28px', minWidth: 0, flex: 1 }}>
+      <div className="header-left" style={{ display: 'flex', alignItems: 'center', gap: '20px', minWidth: 0, flex: '0 1 auto' }}>
         <div
           onClick={() => { setActiveTab('catalog'); }}
           style={{
@@ -93,17 +93,20 @@ export const Header: React.FC<HeaderProps> = ({
             gap: '10px',
             cursor: 'pointer',
             userSelect: 'none',
+            flexShrink: 0,
+            whiteSpace: 'nowrap',
           }}
         >
           <div style={{
             width: '38px',
             height: '38px',
             borderRadius: '10px',
-            background: 'linear-gradient(135deg, var(--accent) 0%, #6d28d9 100%)',
+            background: 'linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             boxShadow: 'var(--shadow-glow)',
+            flexShrink: 0,
           }}>
             <Film size={22} color="#ffffff" />
           </div>
@@ -112,16 +115,16 @@ export const Header: React.FC<HeaderProps> = ({
             fontSize: '22px',
             fontWeight: 800,
             letterSpacing: '-0.5px',
-            background: 'linear-gradient(180deg, #ffffff 0%, #d1d5db 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}>
-            Watch Demo
+            <span style={{ color: '#ffffff' }}>Watch</span>{' '}
+            <span style={{ color: 'var(--accent-soft)' }}>Demo</span>
           </span>
         </div>
 
         {/* Навигационные табы */}
-        <nav className="header-nav" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <nav className="header-nav" style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'nowrap', minWidth: 0 }}>
           <button
             onClick={() => setActiveTab('catalog')}
             style={{
@@ -131,6 +134,8 @@ export const Header: React.FC<HeaderProps> = ({
               fontWeight: 500,
               color: activeTab === 'catalog' ? '#ffffff' : 'var(--text-secondary)',
               background: activeTab === 'catalog' ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
             }}
           >
             Каталог
@@ -151,6 +156,8 @@ export const Header: React.FC<HeaderProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <Clock size={16} />
@@ -182,6 +189,8 @@ export const Header: React.FC<HeaderProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <Bookmark size={16} />
@@ -202,6 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
                   alignItems: 'center',
                   gap: '6px',
                   whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <Sparkles size={16} />
@@ -222,6 +232,7 @@ export const Header: React.FC<HeaderProps> = ({
                   alignItems: 'center',
                   gap: '6px',
                   whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <BarChart3 size={16} />
@@ -232,8 +243,8 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
       </div>
 
-      {/* Живой поисковик (строго по центру шапки на десктопе) */}
-      <div className="header-search" ref={searchContainerRef} style={{ flex: '0 1 420px', width: '100%', maxWidth: '420px', position: 'relative' }}>
+      {/* Живой поисковик */}
+      <div className="header-search" ref={searchContainerRef} style={{ flex: '1 1 220px', width: '100%', maxWidth: '380px', minWidth: '160px', position: 'relative' }}>
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -330,7 +341,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Профиль / Вход */}
-      <div className="header-right" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', flex: 1 }}>
+      <div className="header-right" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', flex: '0 0 auto', flexShrink: 0 }}>
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

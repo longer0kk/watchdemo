@@ -573,7 +573,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               <div className="continue-watching-shelf" style={{
                 marginBottom: '28px',
                 padding: '18px 20px',
-                background: 'linear-gradient(135deg, rgba(24, 24, 30, 0.95) 0%, rgba(18, 18, 22, 0.95) 100%)',
+                background: 'linear-gradient(135deg, rgba(23, 23, 26, 0.96) 0%, rgba(17, 17, 19, 0.96) 100%)',
                 borderRadius: 'var(--radius-lg)',
                 border: '1px solid var(--border-subtle)',
                 boxShadow: 'var(--shadow-card)',
@@ -691,7 +691,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                           <div style={{
                             height: '100%',
                             width: `${Math.max(5, rec.percent)}%`,
-                            background: 'linear-gradient(90deg, var(--accent) 0%, #a855f7 100%)',
+                            background: 'linear-gradient(90deg, var(--accent-dark) 0%, var(--accent-soft) 100%)',
                           }} />
                         </div>
                       </div>
@@ -734,8 +734,8 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               <div style={{
                 marginBottom: '18px',
                 padding: '12px 16px',
-                background: 'rgba(139, 92, 246, 0.1)',
-                border: '1px solid rgba(139, 92, 246, 0.25)',
+                background: 'rgba(184, 50, 58, 0.10)',
+                border: '1px solid rgba(184, 50, 58, 0.28)',
                 borderRadius: 'var(--radius-md)',
                 display: 'flex',
                 alignItems: 'center',

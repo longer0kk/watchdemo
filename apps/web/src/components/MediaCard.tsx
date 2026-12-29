@@ -11,7 +11,7 @@ interface MediaCardProps {
 }
 
 const STATUS_BADGES: Record<NonNullable<MediaCardProps['status']>, { label: string; bg: string }> = {
-  watching: { label: 'Смотрю', bg: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)' },
+  watching: { label: 'Смотрю', bg: 'linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%)' },
   planned: { label: 'Буду смотреть', bg: 'linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%)' },
   completed: { label: 'Просмотрено', bg: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' },
   dropped: { label: 'Брошено', bg: 'linear-gradient(135deg, #6b7280 0%, #374151 100%)' },
@@ -58,7 +58,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         boxShadow: isHovered ? 'var(--shadow-hover)' : 'var(--shadow-card)',
         border: isHovered ? '1px solid var(--border-highlight)' : '1px solid var(--border-subtle)',
         transition: 'var(--transition)',
-        backgroundColor: '#16161f',
+        backgroundColor: '#141417',
         position: 'relative',
       }}>
         {!imageError && item.posterUrl ? (
@@ -75,7 +75,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           <div style={{
             width: '100%',
             height: '100%',
-            background: 'linear-gradient(145deg, #1f1f2e 0%, #111118 100%)',
+            background: 'linear-gradient(145deg, #1d1d22 0%, #111114 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -87,7 +87,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               width: '44px',
               height: '44px',
               borderRadius: '50%',
-              background: 'rgba(139, 92, 246, 0.15)',
+              background: 'rgba(184, 50, 58, 0.15)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
