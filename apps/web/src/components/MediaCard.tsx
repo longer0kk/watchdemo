@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Bookmark, Play, Star, Film } from 'lucide-react';
 import { MediaItem } from '../types.js';
+import { useI18n } from '../i18n.js';
 
 interface MediaCardProps {
   item: MediaItem;
@@ -24,6 +25,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   isBookmarked = false,
   status,
 }) => {
+  const { t, translateGenre } = useI18n();
   const [isHovered, setIsHovered] = useState(false);
   const [imageError, setImageError] = useState(false);
 
@@ -104,7 +106,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               {item.titleRu}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              {item.genres[0] || 'Кино'}
+              {item.genres[0] ? translateGenre(item.genres[0]) : t('common.movie')}
             </div>
           </div>
         )}
@@ -126,7 +128,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.45)',
             whiteSpace: 'nowrap',
           }}>
-            {STATUS_BADGES[status].label}
+            {t(`status.${status}`)}
           </div>
         )}
 
@@ -160,7 +162,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             zIndex: 2,
             cursor: 'pointer',
           }}
-          title={bookmarked ? 'В закладках' : 'Добавить в закладки'}
+          title={bookmarked ? t('card.bookmarkAdded') : t('card.bookmarkAdd')}
         >
           <Bookmark size={15} fill={bookmarked ? '#ffffff' : 'none'} />
         </button>
@@ -208,7 +210,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             color: 'var(--text-secondary)',
             fontWeight: 600,
           }}>
-            {item.type === 'tv' ? 'Сериал' : 'Фильм'}
+            {item.type === 'tv' ? t('common.series') : t('common.movie')}
           </div>
         )}
       </div>
@@ -256,8 +258,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           {/* Плашки рейтингов: КП/RT показываем только когда есть реальные данные */}
           <div className="card-ratings" style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
             {item.ratingKp != null && item.ratingKp > 0 && (
-              <span className="badge-rating badge-kp" title="Кинопоиск">
-                КП {item.ratingKp}
+              <span className="badge-rating badge-kp" title={t('common.kp')}>
+                {t('common.kpShort')} {item.ratingKp}
               </span>
             )}
             {item.ratingImdb > 0 && (

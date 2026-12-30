@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Film, Search, Bookmark, Clock, Sparkles, BarChart3, User as UserIcon, LogOut, X } from 'lucide-react';
 import { User, MediaItem } from '../types.js';
 import { api } from '../services/api.js';
+import { useI18n } from '../i18n.js';
+import { LanguageSwitcher } from './LanguageSwitcher.js';
 
 interface HeaderProps {
   user: User | null;
@@ -22,6 +24,7 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   watchingCount = 0,
 }) => {
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<MediaItem[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -138,7 +141,7 @@ export const Header: React.FC<HeaderProps> = ({
               flexShrink: 0,
             }}
           >
-            Каталог
+            {t('nav.catalog')}
           </button>
 
           {user && (
@@ -161,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
               >
                 <Clock size={16} />
-                <span className="nav-label">Смотрю сейчас</span>
+                <span className="nav-label">{t('nav.watching')}</span>
                 {watchingCount > 0 && (
                   <span style={{
                     background: 'var(--accent)',
@@ -194,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
               >
                 <Bookmark size={16} />
-                <span className="nav-label">Буду смотреть</span>
+                <span className="nav-label">{t('nav.planned')}</span>
               </button>
 
               <button
@@ -215,7 +218,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
               >
                 <Sparkles size={16} />
-                <span className="nav-label">Премьеры</span>
+                <span className="nav-label">{t('nav.releases')}</span>
               </button>
 
               <button
@@ -236,7 +239,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
               >
                 <BarChart3 size={16} />
-                <span className="nav-label">Статистика</span>
+                <span className="nav-label">{t('nav.stats')}</span>
               </button>
             </>
           )}
@@ -258,7 +261,7 @@ export const Header: React.FC<HeaderProps> = ({
           <Search size={18} color="var(--text-muted)" />
           <input
             type="text"
-            placeholder="Поиск фильмов и сериалов..."
+            placeholder={t('nav.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => { if (searchResults.length > 0) setShowDropdown(true); }}
@@ -331,7 +334,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <span>•</span>
                     <span style={{ color: 'var(--imdb-color)', fontWeight: 600 }}>IMDb {item.ratingImdb}</span>
                     <span>•</span>
-                    <span>{item.type === 'tv' ? 'Сериал' : 'Фильм'}</span>
+                    <span>{item.type === 'tv' ? t('common.series') : t('common.movie')}</span>
                   </div>
                 </div>
               </div>
@@ -341,7 +344,8 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Профиль / Вход */}
-      <div className="header-right" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', flex: '0 0 auto', flexShrink: 0 }}>
+      <div className="header-right" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', flex: '0 0 auto', flexShrink: 0 }}>
+        <LanguageSwitcher />
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -366,7 +370,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {user.username}
                 </span>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  Профиль
+                  {t('nav.profile')}
                 </span>
               </div>
             </div>
@@ -374,7 +378,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onLogout}
               className="btn-icon"
-              title="Выйти"
+              title={t('nav.logout')}
             >
               <LogOut size={16} />
             </button>
@@ -382,7 +386,7 @@ export const Header: React.FC<HeaderProps> = ({
         ) : (
           <button onClick={onOpenAuth} className="btn-primary" style={{ padding: '8px 16px', fontSize: '14px' }}>
             <UserIcon size={16} />
-            <span>Войти</span>
+            <span>{t('nav.signIn')}</span>
           </button>
         )}
       </div>

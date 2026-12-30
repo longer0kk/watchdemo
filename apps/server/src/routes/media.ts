@@ -1,7 +1,26 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { db } from '../db/index.js';
-import { getTrendingMedia, searchMedia, searchActors, getMediaDetails, discoverMedia, getPersonalizedRecommendations, buildMediaChronology, enrichWithRealRatings, getPersonalReleases, getUpcomingCatalog } from '../services/tmdb.js';
+import {
+  getTrendingMedia,
+  searchMedia,
+  searchActors,
+  getMediaDetails,
+  discoverMedia,
+  getPersonalizedRecommendations,
+  buildMediaChronology,
+  enrichWithRealRatings,
+  getPersonalReleases,
+  getUpcomingCatalog,
+  getRandomMedia,
+  normalizeUiLang,
+  type UiLang,
+} from '../services/tmdb.js';
 import { normalizeAudioLanguage, resolveStream } from '../services/player.js';
+
+function getRequestUiLang(request: FastifyRequest): UiLang {
+  const q = (request.query || {}) as { uiLang?: string };
+  return normalizeUiLang(q.uiLang || request.headers['x-ui-lang']);
+}
 
 export async function mediaRoutes(fastify: FastifyInstance) {
   // Список карточек: Новинки / Популярное / Топ
@@ -11,7 +30,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
     async (request, reply) => {
       const { type = 'all', filter = 'trending', page = '1' } = request.query;
       const pageNum = parseInt(page, 10) || 1;
-      let items = await getTrendingMedia(type, pageNum);
+      let items = await getTrendingMedia(type, pageNum, getRequestUiLang(request));
 
       if (filter === 'top') {
         items = [...items].sort((a, b) => b.ratingImdb - a.ratingImdb);
@@ -54,6 +73,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
         minRating: minRating ? parseFloat(minRating) : 0,
         maxRating: maxRating ? parseFloat(maxRating) : undefined,
         page: page ? parseInt(page, 10) : 1,
+        uiLang: getRequestUiLang(request),
       });
       return reply.send({ items });
     }
@@ -75,7 +95,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
       const { type = 'all' } = request.query;
       const [personal, upcomingCatalog] = await Promise.all([
         getPersonalReleases(request.user.id),
-        getUpcomingCatalog(type),
+        getUpcomingCatalog(type, getRequestUiLang(request)),
       ]);
       return reply.send({
         availableNow: personal.availableNow,
@@ -95,7 +115,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
         return reply.send({ results: [] });
       }
 
-      const results = await searchMedia(query);
+      const results = await searchMedia(query, getRequestUiLang(request));
       return reply.send({ results });
     }
   );
@@ -106,7 +126,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
     { preHandler: [fastify.authenticate] },
     async (request, reply) => {
       const query = request.query.q || '';
-      const actors = await searchActors(query);
+      const actors = await searchActors(query, getRequestUiLang(request));
       return reply.send({ actors });
     }
   );
@@ -173,13 +193,46 @@ export async function mediaRoutes(fastify: FastifyInstance) {
     }
   );
 
+  // Случайный фильм или сериал на вечер
+  fastify.get<{
+    Querystring: {
+      type?: 'movie' | 'tv';
+      genre?: string;
+      minRating?: string;
+      excludeWatched?: string;
+      excludeIds?: string;
+      uiLang?: string;
+    };
+  }>(
+    '/random',
+    { preHandler: [fastify.authenticate] },
+    async (request, reply) => {
+      const type = request.query.type === 'tv' ? 'tv' : 'movie';
+      const minRating = request.query.minRating ? parseFloat(request.query.minRating) : 0;
+      const excludeWatched = request.query.excludeWatched !== '0' && request.query.excludeWatched !== 'false';
+      const excludeIds = request.query.excludeIds
+        ? request.query.excludeIds.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 50)
+        : [];
+      const item = await getRandomMedia({
+        userId: request.user.id,
+        type,
+        genre: request.query.genre,
+        minRating: Number.isFinite(minRating) && minRating > 0 ? minRating : undefined,
+        excludeWatched,
+        excludeIds,
+        uiLang: getRequestUiLang(request),
+      });
+      return reply.send({ item });
+    }
+  );
+
   // Детальная страница фильма / сериала
   fastify.get<{ Params: { id: string } }>(
     '/:id',
     { preHandler: [fastify.authenticate] },
     async (request, reply) => {
       const { id } = request.params;
-      const media = await getMediaDetails(id);
+      const media = await getMediaDetails(id, getRequestUiLang(request));
 
       if (!media) {
         return reply.status(404).send({ error: 'Медиа не найдено' });

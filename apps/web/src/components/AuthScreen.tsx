@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Lock, User as UserIcon, Key, Clapperboard } from 'lucide-react';
 import { api } from '../services/api.js';
 import { User } from '../types.js';
+import { useI18n } from '../i18n.js';
+import { LanguageSwitcher } from './LanguageSwitcher.js';
 
 interface AuthScreenProps {
   onSuccess: (user: User) => void;
@@ -9,6 +11,7 @@ interface AuthScreenProps {
 
 // Полноэкранный вход: сайт закрытый, доступ только у авторизованных
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +33,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
         onSuccess(res.user);
       }
     } catch (err: any) {
-      setError(err.message || 'Ошибка входа');
+      setError(err.message || t('auth.errorDefault'));
     } finally {
       setIsLoading(false);
     }
@@ -54,7 +57,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
       justifyContent: 'center',
       background: 'radial-gradient(circle at 30% 20%, #191214 0%, var(--bg-main) 62%)',
       padding: '24px',
+      position: 'relative',
     }}>
+      <div style={{ position: 'absolute', top: '20px', right: '20px' }}>
+        <LanguageSwitcher />
+      </div>
       <div style={{
         width: '100%',
         maxWidth: '420px',
@@ -83,7 +90,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
           </span>
         </div>
         <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--text-muted)', marginBottom: '26px' }}>
-          Приватный домашний кинотеатр. Вход только по приглашению.
+          {t('auth.subtitle')}
         </div>
 
         {/* Переключатель вкладок */}
@@ -108,7 +115,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               cursor: 'pointer',
             }}
           >
-            Войти
+            {t('auth.loginTab')}
           </button>
           <button
             type="button"
@@ -124,7 +131,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
               cursor: 'pointer',
             }}
           >
-            Регистрация
+            {t('auth.registerTab')}
           </button>
         </div>
 
@@ -147,7 +154,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Логин
+              {t('auth.username')}
             </label>
             <div style={inputBoxStyle}>
               <UserIcon size={16} color="var(--text-muted)" />
@@ -155,7 +162,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 type="text"
                 required
                 autoComplete="username"
-                placeholder="Ваш логин..."
+                placeholder={t('auth.usernamePlaceholder')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '14px', width: '100%' }}
@@ -165,7 +172,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
 
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Пароль
+              {t('auth.password')}
             </label>
             <div style={inputBoxStyle}>
               <Lock size={16} color="var(--text-muted)" />
@@ -173,7 +180,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
                 type="password"
                 required
                 autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
-                placeholder={tab === 'login' ? 'Ваш пароль...' : 'Минимум 6 символов...'}
+                placeholder={tab === 'login' ? t('auth.passwordPlaceholder') : t('auth.passwordMinPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '14px', width: '100%' }}
@@ -184,7 +191,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
           {tab === 'register' && (
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Инвайт-код администратора
+                {t('auth.inviteCode')}
               </label>
               <div style={inputBoxStyle}>
                 <Key size={16} color="var(--accent)" />
@@ -206,7 +213,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess }) => {
             className="btn-primary"
             style={{ width: '100%', justifyContent: 'center', padding: '12px 0', marginTop: '10px' }}
           >
-            {isLoading ? 'Проверка...' : tab === 'login' ? 'Войти' : 'Зарегистрироваться'}
+            {isLoading ? t('auth.checking') : tab === 'login' ? t('auth.submitLogin') : t('auth.submitRegister')}
           </button>
         </form>
       </div>

@@ -12,6 +12,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { api } from '../services/api.js';
+import { useI18n } from '../i18n.js';
 import { DailyStatPoint, SeriesForecastItem, UserStatsData } from '../types.js';
 
 interface StatsViewProps {
@@ -154,6 +155,7 @@ const PosterThumb: React.FC<{
 };
 
 export const StatsView: React.FC<StatsViewProps> = ({ onSelectMedia }) => {
+  const { t } = useI18n();
   const [days, setDays] = useState<PeriodDays>(30);
   const [paceModes, setPaceModes] = useState<Record<string, PaceMode>>({});
   const [hoveredDay, setHoveredDay] = useState<DailyStatPoint | null>(null);
@@ -318,7 +320,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ onSelectMedia }) => {
             gap: '10px',
           }}>
             <BarChart3 size={28} color="var(--accent)" />
-            <span>Моя статистика</span>
+            <span>{t('stats.title')}</span>
           </h1>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
             История просмотров, точки остановки, темп по дням и прогноз окончания сериалов
@@ -337,7 +339,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ onSelectMedia }) => {
             { value: 7, label: '7 дней' },
             { value: 14, label: '14 дней' },
             { value: 30, label: '30 дней' },
-            { value: 'all', label: 'Всё время' },
+            { value: 'all', label: t('stats.allTime') },
           ] as Array<{ value: PeriodDays; label: string }>).map((opt) => {
             const active = days === opt.value;
             return (
@@ -811,7 +813,7 @@ export const StatsView: React.FC<StatsViewProps> = ({ onSelectMedia }) => {
                               color: entry.type === 'tv' ? 'var(--accent-soft)' : 'var(--text-secondary)',
                               flexShrink: 0,
                             }}>
-                              {entry.type === 'tv' ? `С${entry.season}:Э${entry.episode}` : 'Фильм'}
+                              {entry.type === 'tv' ? `S${entry.season}:E${entry.episode}` : t('common.movie')}
                             </span>
 
                             {entry.isCompleted && (

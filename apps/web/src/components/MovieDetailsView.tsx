@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AudioLanguage, MediaItem, ChronologyEntry, MediaListStatus, StreamSeasonData, StreamTranslation } from '../types.js';
 import { api } from '../services/api.js';
+import { useI18n } from '../i18n.js';
 
 const AUDIO_LANG_STORAGE_KEY = 'watchdemo_audio_lang';
 
@@ -93,6 +94,7 @@ const ChronologyRow: React.FC<{
   isCurrent: boolean;
   onOpen: (mediaId: string) => void;
 }> = ({ entry, index, isLast, isCurrent, onOpen }) => {
+  const { t } = useI18n();
   const [hovered, setHovered] = useState(false);
 
   return (
@@ -144,7 +146,7 @@ const ChronologyRow: React.FC<{
           borderRadius: 'var(--radius-full)',
           whiteSpace: 'nowrap',
         }}>
-          Вы здесь
+          {t('details.youAreHere')}
         </span>
       )}
       <span style={{
@@ -218,6 +220,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
   isBookmarked: bookmarked = false,
   onToggleBookmark,
 }) => {
+  const { lang, locale, t, translateGenre } = useI18n();
   const [currentMedia, setCurrentMedia] = useState<MediaItem>(media);
 
   useEffect(() => {
@@ -229,7 +232,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
         }
       })
       .catch(() => {});
-  }, [media.id]);
+  }, [media.id, lang]);
 
   const activeMedia = currentMedia;
 
@@ -290,7 +293,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
     ? new Date(activeMedia.releaseDate).getTime() > Date.now()
     : (activeMedia.releaseYear || 0) > new Date().getFullYear();
   const releaseDateLabel = activeMedia.releaseDate
-    ? new Date(activeMedia.releaseDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(activeMedia.releaseDate).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
 
   // Реф состояния плеера (текущий сезон, серия, озвучка, точный duration и таймкод)
@@ -759,7 +762,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
         style={{ marginBottom: '24px', padding: '8px 16px' }}
       >
         <ArrowLeft size={16} />
-        <span>Назад к фильмам</span>
+        <span>{t('details.back')}</span>
       </button>
 
       {/* 2.2 Hero-блок страницы фильма / сериала */}
@@ -847,7 +850,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             </h1>
 
             <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              {activeMedia.titleOrig} • {activeMedia.releaseYear} • {activeMedia.durationMinutes} мин • {activeMedia.genres.join(', ')}
+              {activeMedia.titleOrig} • {activeMedia.releaseYear} • {activeMedia.durationMinutes} {t('common.min')} • {activeMedia.genres.map(translateGenre).join(', ')}
             </div>
 
             {/* Блок рейтингов: показываем только реально полученные значения,
@@ -877,7 +880,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     letterSpacing: '0.5px',
                     textTransform: 'uppercase',
                   }}>
-                    Кинопоиск
+                    {t('common.kp')}
                   </span>
                   <span className="rating-val" style={{ fontSize: '18px', fontWeight: 800, color: '#ffffff' }}>
                     {activeMedia.ratingKp}
@@ -953,7 +956,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             {activeMedia.cast && activeMedia.cast.length > 0 && (
               <div style={{ marginBottom: '28px' }}>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  В главных ролях
+                  {t('details.cast')}
                 </div>
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                   {activeMedia.cast.slice(0, 6).map((actor, idx) => (
@@ -974,7 +977,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 style={{ padding: '12px 24px' }}
               >
                 <Play size={18} fill="currentColor" />
-                <span>Смотреть онлайн</span>
+                <span>{t('common.watchOnline')}</span>
               </button>
 
               {activeMedia.trailerYoutubeKey && (
@@ -984,7 +987,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   style={{ padding: '12px 20px' }}
                 >
                   <Film size={18} />
-                  <span>Смотреть трейлер</span>
+                  <span>{t('common.watchTrailer')}</span>
                 </button>
               )}
 
@@ -998,7 +1001,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 }}
               >
                 <Bookmark size={18} fill={bookmarked ? 'currentColor' : 'none'} />
-                <span>{bookmarked ? 'В закладках' : 'Буду смотреть'}</span>
+                <span>{bookmarked ? t('details.inBookmarks') : t('status.planned')}</span>
               </button>
 
               {/* «Просмотрено»: сразу ставит статус, без цепочки «буду смотреть → просмотрено» */}
@@ -1011,10 +1014,10 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     color: watched ? 'var(--green)' : 'inherit',
                     borderColor: watched ? 'var(--green)' : 'var(--border-subtle)',
                   }}
-                  title={watched ? 'Снять отметку о просмотре' : 'Отметить как просмотренное'}
+                  title={watched ? t('details.unmarkWatchedTitle') : t('details.markWatchedTitle')}
                 >
                   <CheckCircle size={18} fill={watched ? 'currentColor' : 'none'} />
-                  <span>{watched ? 'Просмотрено' : 'Отметить просмотренным'}</span>
+                  <span>{watched ? t('details.watched') : t('details.markWatched')}</span>
                 </button>
               )}
             </div>
@@ -1043,7 +1046,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
             <Tv size={18} color="var(--accent)" />
-            <span>Онлайн-просмотр</span>
+            <span>{t('details.onlinePlayer')}</span>
           </div>
         </div>
           <div>
@@ -1089,8 +1092,8 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                   }}>
-                    Сохранено {[
-                      syncedInfo.season && syncedInfo.episode ? `С${syncedInfo.season}:Э${syncedInfo.episode}` : null,
+                    {t('details.saved')} {[
+                      syncedInfo.season && syncedInfo.episode ? `S${syncedInfo.season}:E${syncedInfo.episode}` : null,
                       syncedInfo.translationName || null,
                       syncedInfo.progressSeconds ? formatSyncTime(syncedInfo.progressSeconds) : null,
                     ].filter(Boolean).join(' · ')}
@@ -1104,10 +1107,10 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   onClick={() => setPlayerRefreshKey(prev => prev + 1)}
                   className="btn-secondary player-refresh-btn"
                   style={{ padding: '6px 12px', fontSize: '12px' }}
-                  title="Перезагрузить видеопоток"
+                  title={t('details.refreshTitle')}
                 >
                   <RotateCw size={14} />
-                  <span>Обновить</span>
+                  <span>{t('common.refresh')}</span>
                 </button>
               </div>
             </div>
@@ -1139,7 +1142,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     marginRight: '2px',
                   }}>
                     <Languages size={14} color="var(--accent)" />
-                    Озвучка:
+                    {t('details.audioLabel')}
                   </span>
                   {AUDIO_LANGUAGE_OPTIONS.map((opt) => {
                     const count = translationsByLang[opt.code].length;
@@ -1154,7 +1157,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                         title={
                           isAvailable
                             ? `${opt.label} (${count})`
-                            : `${opt.label} — немає озвучки цією мовою для цього тайтла / нет озвучки на этом языке`
+                            : t('details.audioUnavailable', { label: opt.label })
                         }
                         style={{
                           padding: '5px 12px',
@@ -1192,7 +1195,10 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                       padding: '4px 9px',
                       borderRadius: 'var(--radius-sm)',
                     }}>
-                      {AUDIO_LANGUAGE_OPTIONS.find((o) => o.code === streamData.requestedLanguage)?.shortLabel ?? 'Обрана мова'} недоступна · грає {activeLangMeta?.shortLabel ?? activeAudioLang.toUpperCase()}
+                      {t('details.audioFallback', {
+                        lang: AUDIO_LANGUAGE_OPTIONS.find((o) => o.code === streamData.requestedLanguage)?.shortLabel ?? '',
+                        active: activeLangMeta?.shortLabel ?? activeAudioLang.toUpperCase(),
+                      })}
                     </span>
                   )}
                 </div>
@@ -1203,7 +1209,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                       htmlFor="audio-translation-select"
                       style={{ fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}
                     >
-                      Студія:
+                      {t('details.studioLabel')}
                     </label>
                     <select
                       id="audio-translation-select"
@@ -1235,8 +1241,8 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
 
             {retryProgress && (
               <div role="alert" style={{ marginBottom: 12 }}>
-                Не удалось сохранить позицию.{' '}
-                <button className="btn-secondary" onClick={retryProgress}>Повторить сохранение</button>
+                {t('details.saveFailed')}{' '}
+                <button className="btn-secondary" onClick={retryProgress}>{t('details.saveRetry')}</button>
               </div>
             )}
             {/* Сам плеер */}
@@ -1267,23 +1273,23 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 }}>
                   {streamError === 'episode_unavailable' ? (
                     <>
-                      <h2>Выбранная серия недоступна</h2>
+                      <h2>{t('details.episodeUnavailable')}</h2>
                       <button className="btn-primary" onClick={() => {
                         startFromFirst.current = true;
                         setPlayerRefreshKey(prev => prev + 1);
-                      }}>Открыть с первой доступной серии</button>
+                      }}>{t('details.openFirstEpisode')}</button>
                     </>
                   ) : streamError === 'not_found' ? (
                     <>
                       <div style={{ fontSize: '48px' }}>{isNotReleased ? '🍿' : '📡'}</div>
                       <div style={{ maxWidth: '560px' }}>
                         <h2 style={{ fontSize: '22px', fontWeight: 800, color: '#ffffff', marginBottom: '10px' }}>
-                          {isNotReleased ? 'Ещё не вышел' : 'Подходящее видео не найдено'}
+                          {isNotReleased ? t('details.notReleasedTitle') : t('details.videoNotFoundTitle')}
                         </h2>
                         <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
                           {isNotReleased
-                            ? `«${activeMedia.titleRu || activeMedia.titleOrig}» ещё не вышел${releaseDateLabel ? ` — премьера ${releaseDateLabel}` : ''}. Плеер появится сразу после релиза.`
-                            : 'Источник пока не подтвердил совпадение. Попробуйте позже.'}
+                            ? t('details.notReleasedBody', { title: activeMedia.titleRu || activeMedia.titleOrig, date: releaseDateLabel ? ` — ${releaseDateLabel}` : '' })
+                            : t('details.videoNotFoundBody')}
                         </p>
                       </div>
                       {isNotReleased && (
@@ -1299,7 +1305,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                           fontWeight: 700,
                           color: 'var(--accent)',
                         }}>
-                          📅 {releaseDateLabel || `Премьера — ${activeMedia.releaseYear} год`}
+                          📅 {releaseDateLabel || t('details.premiereYear', { year: activeMedia.releaseYear })}
                         </div>
                       )}
                     </>
@@ -1308,12 +1314,12 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                       <div style={{ fontSize: '40px' }}>📡</div>
                       <div>
                         <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#ffffff', marginBottom: '8px' }}>
-                          {streamError === 'status_error' ? 'Не удалось загрузить позицию просмотра' : 'Источник недоступен'}
+                          {streamError === 'status_error' ? t('details.statusErrorTitle') : t('details.sourceErrorTitle')}
                         </h2>
                         <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, maxWidth: '520px' }}>
                           {streamError === 'status_error'
-                            ? 'Проверьте соединение и повторите запрос, чтобы продолжить с нужного места.'
-                            : 'Не удалось получить поток с сервера. Попробуйте обновить плеер.'}
+                            ? t('details.statusErrorBody')
+                            : t('details.sourceErrorBody')}
                         </p>
                       </div>
                       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -1323,7 +1329,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                           style={{ padding: '10px 20px', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}
                         >
                           <RotateCw size={16} />
-                          <span>Обновить</span>
+                          <span>{t('common.refresh')}</span>
                         </button>
                       </div>
                     </>
@@ -1338,7 +1344,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                         animation: 'spin 0.9s linear infinite',
                       }} />
                       <div style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-                        Подключение к серверу Alloha 4K…
+                        {t('details.connectingPlayer')}
                       </div>
                     </>
                   )}
@@ -1386,10 +1392,10 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             marginBottom: '2px',
           }}>
             <History size={18} color="var(--accent)" />
-            <span>Хронология</span>
+            <span>{t('details.chronology')}</span>
           </div>
           <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '12px', paddingLeft: '26px' }}>
-            {activeMedia.chronology.franchise} — в порядке выхода
+            {t('details.chronologySub', { franchise: activeMedia.chronology.franchise })}
           </div>
           <div>
             {activeMedia.chronology.items.map((entry, idx) => (

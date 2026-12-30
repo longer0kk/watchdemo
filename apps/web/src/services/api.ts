@@ -1,4 +1,5 @@
 import { AudioLanguage, MediaItem, StreamSeasonData, StreamTranslation, User, UserLists, UserMediaRecord, ReleasesData, UserStatsData } from '../types.js';
+import { getSavedUiLanguage } from '../i18n.js';
 
 type PlaybackRecord = Pick<UserMediaRecord,
   'status' | 'currentSeason' | 'currentEpisode' | 'progressSeconds' | 'durationSeconds' |
@@ -9,6 +10,7 @@ const API_BASE = '/api';
 
 export async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
+    'X-UI-Lang': getSavedUiLanguage(),
     ...(options.headers as Record<string, string> || {}),
   };
 
@@ -125,6 +127,22 @@ export const api = {
       const q = query && query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
       const res = await fetchApi<{ actors: Array<{ name: string; avatarUrl?: string; knownFor?: string }> }>(`/media/actors${q}`, { signal });
       return res.actors || [];
+    },
+    async getRandom(params: {
+      type: 'movie' | 'tv';
+      genre?: string;
+      minRating?: number | null;
+      excludeWatched?: boolean;
+      excludeIds?: string[];
+    }, signal?: AbortSignal): Promise<MediaItem | null> {
+      const q = new URLSearchParams();
+      q.set('type', params.type);
+      if (params.genre && params.genre !== 'Все') q.set('genre', params.genre);
+      if (typeof params.minRating === 'number' && params.minRating > 0) q.set('minRating', String(params.minRating));
+      if (params.excludeWatched === false) q.set('excludeWatched', '0');
+      if (params.excludeIds && params.excludeIds.length > 0) q.set('excludeIds', params.excludeIds.join(','));
+      const res = await fetchApi<{ item: MediaItem | null }>(`/media/random?${q.toString()}`, { signal });
+      return res.item ?? null;
     },
     async getDetails(id: string): Promise<MediaItem> {
       const existing = inFlightDetails.get(id);

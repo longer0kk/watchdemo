@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Lock, User as UserIcon, Key } from 'lucide-react';
 import { api } from '../services/api.js';
 import { User } from '../types.js';
+import { useI18n } from '../i18n.js';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface AuthModalProps {
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -36,7 +38,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         onClose();
       }
     } catch (err: any) {
-      setError(err.message || 'Ошибка входа');
+      setError(err.message || t('auth.errorDefault'));
     } finally {
       setIsLoading(false);
     }
@@ -59,7 +61,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         {/* Хедер модалки */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '22px', fontWeight: 700, color: '#ffffff' }}>
-            {tab === 'login' ? 'Вход в Watch Demo' : 'Регистрация по инвайту'}
+            {tab === 'login' ? t('auth.modalLoginTitle') : t('auth.modalRegisterTitle')}
           </h2>
           <button onClick={onClose} className="btn-icon">
             <X size={18} />
@@ -87,7 +89,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               background: tab === 'login' ? 'var(--accent)' : 'transparent',
             }}
           >
-            Войти
+            {t('auth.loginTab')}
           </button>
           <button
             type="button"
@@ -102,7 +104,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               background: tab === 'register' ? 'var(--accent)' : 'transparent',
             }}
           >
-            Регистрация
+            {t('auth.registerTab')}
           </button>
         </div>
 
@@ -125,7 +127,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Имя пользователя (Логин)
+              {t('auth.usernameFull')}
             </label>
             <div style={{
               display: 'flex',
@@ -140,7 +142,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               <input
                 type="text"
                 required
-                placeholder="Придумайте логин..."
+                placeholder={t('auth.usernameCreatePlaceholder')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 style={{
@@ -157,7 +159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
 
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Пароль
+              {t('auth.password')}
             </label>
             <div style={{
               display: 'flex',
@@ -172,7 +174,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               <input
                 type="password"
                 required
-                placeholder="Минимум 6 символов..."
+                placeholder={t('auth.passwordMinPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 style={{
@@ -190,7 +192,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
           {tab === 'register' && (
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Инвайт-код администратора
+                {t('auth.inviteCode')}
               </label>
               <div style={{
                 display: 'flex',
@@ -220,7 +222,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 />
               </div>
               <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                Подсказка: Для первого запуска используйте стартовый код: <strong>WATCHDEMO-ADMIN-INIT</strong>
+                {t('auth.inviteHint')} <strong>WATCHDEMO-ADMIN-INIT</strong>
               </div>
             </div>
           )}
@@ -231,7 +233,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
             className="btn-primary"
             style={{ width: '100%', justifyContent: 'center', padding: '12px 0', marginTop: '10px' }}
           >
-            {isLoading ? 'Проверка...' : tab === 'login' ? 'Войти' : 'Зарегистрироваться'}
+            {isLoading ? t('auth.checking') : tab === 'login' ? t('auth.submitLogin') : t('auth.submitRegister')}
           </button>
         </form>
       </div>

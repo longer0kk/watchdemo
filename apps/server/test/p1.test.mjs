@@ -461,3 +461,35 @@ test('Audio languages: resolveStream selects matching language, prefers UHD, res
   assert.equal(fallback.requestedLanguage, 'uk');
   assert.equal(fallback.languageFallback, true);
 });
+
+test('Lists auto-heal missing cached_media metadata and cache it for subsequent loads', async t => {
+  const { track } = account('heal_lists');
+  const missingId = 'movie_1417668';
+  await track('bookmark', { mediaId: missingId, bookmarked: true });
+  config.tmdbApiKey = randomUUID();
+  t.after(() => { config.tmdbApiKey = ''; });
+
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    id: 1417668,
+    title: 'Восстановленный фильм',
+    original_title: 'Healed Movie',
+    release_date: '2026-05-01',
+    poster_path: '/healed.jpg',
+    backdrop_path: '/healed-bg.jpg',
+    overview: 'Описание восстановленной карточки',
+    vote_average: 7.4,
+    runtime: 112,
+    genres: [{ name: 'Драма' }],
+  }));
+
+  const first = await track('lists');
+  assert.equal(first.planned[0].media.titleRu, 'Восстановленный фильм');
+  assert.equal(first.planned[0].media.releaseYear, 2026);
+  assert.equal(first.planned[0].media.posterUrl, 'https://image.tmdb.org/t/p/w342/healed.jpg');
+  assert.equal(fetchMock.mock.callCount(), 1);
+
+  // Second request reads directly from SQLite cache with 0 external calls
+  const second = await track('lists');
+  assert.equal(second.planned[0].media.titleRu, 'Восстановленный фильм');
+  assert.equal(fetchMock.mock.callCount(), 1);
+});

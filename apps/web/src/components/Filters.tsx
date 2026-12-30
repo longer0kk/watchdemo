@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, TrendingUp, Compass, User, X, RotateCcw, ChevronDown, Check, Loader2, Calendar, Star, BookmarkCheck, EyeOff } from 'lucide-react';
+import { Sparkles, TrendingUp, Compass, User, X, RotateCcw, ChevronDown, Check, Loader2, Calendar, Star, BookmarkCheck, EyeOff, Dices } from 'lucide-react';
 import { api } from '../services/api.js';
+import { useI18n } from '../i18n.js';
 
 export type CatalogSort = 'trending' | 'new' | 'recommendations';
 
@@ -78,6 +79,7 @@ interface FiltersProps {
   onActorChange: (actor: string) => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
+  onOpenRandomPicker?: () => void;
 }
 
 const GENRES = [
@@ -152,7 +154,9 @@ export const Filters: React.FC<FiltersProps> = ({
   onActorChange,
   onResetFilters,
   hasActiveFilters,
+  onOpenRandomPicker,
 }) => {
+  const { t, translateGenre } = useI18n();
   const [isActorDropdownOpen, setIsActorDropdownOpen] = useState(false);
   const [isYearPopoverOpen, setIsYearPopoverOpen] = useState(false);
   const [isRatingPopoverOpen, setIsRatingPopoverOpen] = useState(false);
@@ -288,17 +292,17 @@ export const Filters: React.FC<FiltersProps> = ({
   // Форматирование текста на кнопке Года
   const hasYearFilter = yearFrom !== null || yearTo !== null;
   const yearButtonLabel = (() => {
-    if (yearFrom === null && yearTo === null) return 'Год: все';
-    if (yearFrom !== null && yearTo !== null && yearFrom === yearTo) return `Год: ${yearFrom}`;
-    if (yearFrom !== null && yearTo !== null) return `Год: ${yearFrom}–${yearTo}`;
-    if (yearFrom !== null) return `Год: ≥ ${yearFrom}`;
-    return `Год: ≤ ${yearTo}`;
+    if (yearFrom === null && yearTo === null) return t('filters.yearAll');
+    if (yearFrom !== null && yearTo !== null && yearFrom === yearTo) return t('filters.yearExact', { y: yearFrom });
+    if (yearFrom !== null && yearTo !== null) return t('filters.yearRange', { from: yearFrom, to: yearTo });
+    if (yearFrom !== null) return t('filters.yearFrom', { from: yearFrom });
+    return t('filters.yearTo', { to: yearTo! });
   })();
 
   // Форматирование текста на кнопке Рейтинга
   const hasRatingFilter = minRating !== null || maxRating !== null;
   const ratingButtonLabel = (() => {
-    if (minRating === null && maxRating === null) return 'Рейтинг: любой';
+    if (minRating === null && maxRating === null) return t('filters.ratingAny');
     if (minRating !== null && maxRating !== null && minRating === maxRating) return `★ = ${minRating.toFixed(1)}`;
     if (minRating !== null && maxRating !== null) return `★ ${minRating.toFixed(1)}–${maxRating.toFixed(1)}`;
     if (minRating !== null) return `★ ≥ ${minRating.toFixed(1)}`;
@@ -309,10 +313,10 @@ export const Filters: React.FC<FiltersProps> = ({
   const hasListFilter = listStatusFilter !== 'all';
   const listButtonLabel = (() => {
     switch (listStatusFilter) {
-      case 'hide_watched': return 'Без просмотренных';
-      case 'hide_planned': return 'Без «Буду смотреть»';
-      case 'hide_both': return 'Скрыты оба списка';
-      default: return 'Мои списки';
+      case 'hide_watched': return t('filters.hideWatched');
+      case 'hide_planned': return t('filters.hidePlanned');
+      case 'hide_both': return t('filters.hideBoth');
+      default: return t('filters.myLists');
     }
   })();
 
@@ -362,7 +366,7 @@ export const Filters: React.FC<FiltersProps> = ({
             }}
           >
             <TrendingUp size={16} />
-            <span>Популярное</span>
+            <span>{t('filters.popular')}</span>
           </button>
 
           <button
@@ -384,7 +388,7 @@ export const Filters: React.FC<FiltersProps> = ({
             }}
           >
             <Sparkles size={16} />
-            <span>Новинки</span>
+            <span>{t('filters.new')}</span>
           </button>
 
           <button
@@ -406,8 +410,34 @@ export const Filters: React.FC<FiltersProps> = ({
             }}
           >
             <Compass size={16} />
-            <span>Для вас</span>
+            <span>{t('filters.forYou')}</span>
           </button>
+
+          {onOpenRandomPicker && (
+            <button
+              type="button"
+              onClick={onOpenRandomPicker}
+              className="filter-tab-btn"
+              title={t('filters.randomPickTitle')}
+              style={{
+                padding: '8px 14px',
+                borderRadius: 'var(--radius-md)',
+                fontSize: '14px',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                color: 'var(--accent-soft)',
+                background: 'rgba(184, 50, 58, 0.12)',
+                border: '1px solid rgba(184, 50, 58, 0.35)',
+                cursor: 'pointer',
+                transition: 'var(--transition)',
+              }}
+            >
+              <Dices size={16} />
+              <span>{t('filters.randomPick')}</span>
+            </button>
+          )}
         </div>
 
         {/* Правая часть: Актер, Год, Рейтинг, Тип и Сброс */}
@@ -425,7 +455,7 @@ export const Filters: React.FC<FiltersProps> = ({
               }}
               onFocus={() => setIsActorDropdownOpen(true)}
               onKeyDown={handleActorKeyDown}
-              placeholder="Актер (напр. Киану Ривз)..."
+              placeholder={t('filters.actorPlaceholder')}
               style={{
                 background: 'var(--bg-input)',
                 border: `1px solid ${actorFilter.trim() || isActorDropdownOpen ? 'var(--accent)' : 'var(--border-subtle)'}`,
@@ -449,7 +479,7 @@ export const Filters: React.FC<FiltersProps> = ({
                     onActorChange('');
                     setActorOptions(POPULAR_ACTORS);
                   }}
-                  title="Очистить актера"
+                  title={t('filters.actorClear')}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -466,7 +496,7 @@ export const Filters: React.FC<FiltersProps> = ({
               <button
                 type="button"
                 onClick={() => setIsActorDropdownOpen((prev) => !prev)}
-                title="Показать список актеров"
+                title={t('filters.actorShowList')}
                 style={{
                   background: 'none',
                   border: 'none',
@@ -1161,7 +1191,7 @@ export const Filters: React.FC<FiltersProps> = ({
                           width: '100%',
                         }}
                       >
-                        <span>{opt.label}</span>
+                        <span>{opt.value === 'all' ? t('filters.listNone') : opt.value === 'hide_watched' ? t('filters.listHideWatched') : opt.value === 'hide_planned' ? t('filters.listHidePlanned') : t('filters.listHideBoth')}</span>
                         {active && <Check size={14} color="var(--accent)" />}
                       </button>
                     );
@@ -1179,10 +1209,10 @@ export const Filters: React.FC<FiltersProps> = ({
             borderRadius: 'var(--radius-md)',
             border: '1px solid var(--border-subtle)',
           }}>
-            {(['all', 'movie', 'tv'] as const).map((t) => (
+            {(['all', 'movie', 'tv'] as const).map((mediaType) => (
               <button
-                key={t}
-                onClick={() => onTypeChange(t)}
+                key={mediaType}
+                onClick={() => onTypeChange(mediaType)}
                 className="filter-type-btn"
                 style={{
                   padding: '5px 12px',
@@ -1191,12 +1221,12 @@ export const Filters: React.FC<FiltersProps> = ({
                   fontWeight: 600,
                   cursor: 'pointer',
                   border: 'none',
-                  color: typeFilter === t ? '#ffffff' : 'var(--text-secondary)',
-                  background: typeFilter === t ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                  color: typeFilter === mediaType ? '#ffffff' : 'var(--text-secondary)',
+                  background: typeFilter === mediaType ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
                   transition: 'var(--transition)',
                 }}
               >
-                {t === 'all' ? 'Все' : t === 'movie' ? 'Фильмы' : 'Сериалы'}
+                {mediaType === 'all' ? t('common.all') : mediaType === 'movie' ? t('common.movies') : t('common.tvShows')}
               </button>
             ))}
           </div>
@@ -1206,7 +1236,7 @@ export const Filters: React.FC<FiltersProps> = ({
             <button
               type="button"
               onClick={onResetFilters}
-              title="Сбросить все фильтры"
+              title={t('common.reset')}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1223,7 +1253,7 @@ export const Filters: React.FC<FiltersProps> = ({
               }}
             >
               <RotateCcw size={12} />
-              <span>Сбросить</span>
+              <span>{t('common.reset')}</span>
             </button>
           )}
         </div>
@@ -1260,7 +1290,7 @@ export const Filters: React.FC<FiltersProps> = ({
                 transition: 'var(--transition)',
               }}
             >
-              {g}
+              {translateGenre(g)}
             </button>
           );
         })}

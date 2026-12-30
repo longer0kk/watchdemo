@@ -1,6 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { db, transaction } from '../db/index.js';
-import { getMediaDetails, fetchTvReleaseMeta, invalidatePersonalReleasesCache } from '../services/tmdb.js';
+import { getMediaDetails, fetchTvReleaseMeta, invalidatePersonalReleasesCache, normalizeUiLang } from '../services/tmdb.js';
 import { resolveStream } from '../services/player.js';
 import { isFinished } from '../services/progress.js';
 import { getUserStats } from '../services/stats.js';
@@ -307,9 +307,31 @@ export async function trackingRoutes(fastify: FastifyInstance) {
     return reply.send({ success: true });
   });
 
-  // Получение списков пользователя
+  // Получение списков пользователя (с авто-восстановлением недостающих карточек в cached_media)
   fastify.get('/lists', { preHandler: [fastify.authenticate] }, async (request: FastifyRequest, reply: FastifyReply) => {
-    const enrichedRecords = db.tracking.getListRows(request.user.id).map(rec => {
+    const uiLang = normalizeUiLang(request.headers['x-ui-lang']);
+    const rows = db.tracking.getListRows(request.user.id);
+
+    // Если в списке есть записи без метаданных в cached_media (например, добавленные из «Премьер»),
+    // догружаем их из TMDB и сохраняем в SQLite с ограниченным параллелизмом
+    const missingIds = [...new Set(rows.filter((r) => !r.media).map((r) => r.media_id))].slice(0, 20);
+    const healedMap = new Map<string, Awaited<ReturnType<typeof getMediaDetails>>>();
+    if (missingIds.length > 0) {
+      let nextIdx = 0;
+      const workerCount = Math.min(4, missingIds.length);
+      await Promise.all(
+        Array.from({ length: workerCount }, async () => {
+          while (nextIdx < missingIds.length) {
+            const mediaId = missingIds[nextIdx++];
+            const details = await getMediaDetails(mediaId, uiLang).catch(() => null);
+            if (details) healedMap.set(mediaId, details);
+          }
+        })
+      );
+    }
+
+    const enrichedRecords = rows.map(rec => {
+      const resolvedMedia = rec.media ?? healedMap.get(rec.media_id) ?? null;
       const percent = rec.duration_seconds > 0
         ? Math.min(100, Math.round(rec.progress_seconds / rec.duration_seconds * 100)) : 0;
       const remainingMinutes = rec.duration_seconds && rec.progress_seconds
@@ -321,7 +343,7 @@ export async function trackingRoutes(fastify: FastifyInstance) {
         translationId: rec.translation_id ?? undefined, translationName: rec.translation_name ?? undefined,
         isFavorite: Boolean(rec.is_favorite), isBookmarked: Boolean(rec.is_bookmarked) || rec.status === 'planned',
         updatedAt: new Date(rec.updated_at).toISOString(), percent, remainingMinutes,
-        media: rec.media ?? {
+        media: resolvedMedia ?? {
           id: rec.media_id, titleRu: rec.media_id, titleOrig: '', posterUrl: '', backdropUrl: '',
           overview: '', releaseYear: 0, ratingImdb: 0, quality: '', genres: [], durationMinutes: 0,
           type: rec.media_id.startsWith('tv_') ? 'tv' : 'movie',

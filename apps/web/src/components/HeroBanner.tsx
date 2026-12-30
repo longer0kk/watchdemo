@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play, Film, Star } from 'lucide-react';
 import { MediaItem } from '../types.js';
+import { useI18n } from '../i18n.js';
 
 interface HeroBannerProps {
   item: MediaItem;
@@ -9,6 +10,7 @@ interface HeroBannerProps {
 }
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer }) => {
+  const { t, translateGenre } = useI18n();
   return (
     <div className="hero-banner" style={{
       position: 'relative',
@@ -52,7 +54,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer
             borderRadius: '4px',
             letterSpacing: '0.5px',
           }}>
-            СВЕЖИЙ РЕЛИЗ
+            {t('hero.freshRelease')}
           </span>
 
           {item.quality ? (
@@ -70,13 +72,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer
           ) : null}
 
           <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-            {item.releaseYear} • {item.durationMinutes} мин
+            {item.releaseYear} • {item.durationMinutes} {t('common.min')}
           </span>
 
           <div className="hero-ratings" style={{ display: 'flex', gap: '6px' }}>
             {item.ratingKp != null && item.ratingKp > 0 && (
               <span className="badge-rating badge-kp">
-                КП {item.ratingKp}
+                {t('common.kpShort')} {item.ratingKp}
               </span>
             )}
             {item.ratingImdb > 0 && (
@@ -106,7 +108,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer
         </h1>
 
         <div style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '14px' }}>
-          {item.titleOrig} • {item.genres.join(', ')}
+          {item.titleOrig} • {item.genres.map(translateGenre).join(', ')}
         </div>
 
         {/* Синопсис */}
@@ -127,13 +129,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ item, onWatch, onTrailer
         <div className="hero-actions" style={{ display: 'flex', gap: '12px' }}>
           <button onClick={onWatch} className="btn-primary" style={{ padding: '12px 24px', fontSize: '15px' }}>
             <Play size={18} fill="currentColor" />
-            <span>Смотреть онлайн</span>
+            <span>{t('common.watchOnline')}</span>
           </button>
 
           {item.trailerYoutubeKey && (
             <button onClick={onTrailer} className="btn-secondary" style={{ padding: '12px 20px', fontSize: '15px' }}>
               <Film size={18} />
-              <span>Трейлер</span>
+              <span>{t('common.trailer')}</span>
             </button>
           )}
         </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '../i18n.js';
 
 interface TrailerModalProps {
   youtubeKey: string | null;
@@ -7,6 +8,7 @@ interface TrailerModalProps {
 }
 
 export const TrailerModal: React.FC<TrailerModalProps> = ({ youtubeKey, onClose }) => {
+  const { t } = useI18n();
   const overlayMouseDownRef = React.useRef(false);
   if (!youtubeKey) return null;
 
@@ -42,7 +44,7 @@ export const TrailerModal: React.FC<TrailerModalProps> = ({ youtubeKey, onClose 
         <div style={{ position: 'relative', width: '100%', paddingBottom: '56.25%', height: 0 }}>
           <iframe
             src={`https://www.youtube.com/embed/${youtubeKey}?autoplay=1`}
-            title="Трейлер фильма"
+            title={t('details.trailerTitle')}
             style={{
               position: 'absolute',
               top: 0,

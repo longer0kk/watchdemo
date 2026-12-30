@@ -933,6 +933,65 @@ export function seedDefaultCatalogIfNeeded(): void {
   }
 }
 
+export type UiLang = 'uk' | 'en' | 'ru';
+
+export function normalizeUiLang(raw?: unknown): UiLang {
+  const v = String(raw ?? '').trim().toLowerCase();
+  if (v === 'uk' || v === 'ua' || v.startsWith('uk-') || v.startsWith('uk_')) return 'uk';
+  if (v === 'en' || v.startsWith('en-') || v.startsWith('en_')) return 'en';
+  return 'ru';
+}
+
+export function toTmdbLanguage(lang: UiLang): 'uk-UA' | 'en-US' | 'ru-RU' {
+  if (lang === 'uk') return 'uk-UA';
+  if (lang === 'en') return 'en-US';
+  return 'ru-RU';
+}
+
+const MAX_LOCALIZED_CACHE_SIZE = 3000;
+const LOCALIZED_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const localizedMetaCache = new Map<string, { title: string; overview: string; genres?: string[]; expiresAt: number }>();
+
+function getCachedLocalizedMeta(uiLang: UiLang, mediaId: string) {
+  if (uiLang === 'ru') return undefined;
+  const entry = localizedMetaCache.get(`${uiLang}:${mediaId}`);
+  if (entry && entry.expiresAt > Date.now()) return entry;
+  if (entry) localizedMetaCache.delete(`${uiLang}:${mediaId}`);
+  return undefined;
+}
+
+function setCachedLocalizedMeta(uiLang: UiLang, item: Pick<MediaItem, 'id' | 'titleRu' | 'overview' | 'genres'>): void {
+  if (uiLang === 'ru' || !item.id || !item.titleRu) return;
+  if (localizedMetaCache.size >= MAX_LOCALIZED_CACHE_SIZE) {
+    const oldest = localizedMetaCache.keys().next().value;
+    if (oldest) localizedMetaCache.delete(oldest);
+  }
+  localizedMetaCache.set(`${uiLang}:${item.id}`, {
+    title: item.titleRu,
+    overview: item.overview || '',
+    genres: item.genres?.length ? item.genres : undefined,
+    expiresAt: Date.now() + LOCALIZED_CACHE_TTL_MS,
+  });
+}
+
+function persistMediaSafely(items: MediaItem[], uiLang: UiLang): void {
+  if (items.length === 0) return;
+  if (uiLang === 'ru') {
+    db.media.upsertMany(items);
+    return;
+  }
+  const missing: MediaItem[] = [];
+  for (const item of items) {
+    setCachedLocalizedMeta(uiLang, item);
+    if (!db.media.findById(item.id)) {
+      missing.push(item);
+    }
+  }
+  if (missing.length > 0) {
+    db.media.upsertMany(missing);
+  }
+}
+
 export interface DiscoverFilters {
   type?: 'all' | 'movie' | 'tv';
   sort?: 'trending' | 'new' | 'top' | 'popularity';
@@ -944,6 +1003,7 @@ export interface DiscoverFilters {
   minRating?: number;
   maxRating?: number;
   page?: number;
+  uiLang?: UiLang;
 }
 
 const GENRE_NAME_TO_TMDB: Record<string, { movie?: number; tv?: number }> = {
@@ -973,7 +1033,7 @@ const GENRE_NAME_TO_TMDB: Record<string, { movie?: number; tv?: number }> = {
  * нелокализованные тайтлы с иероглифами/деванагари, ток-шоу, реалити-шоу,
  * а также элементы без описания или постеров.
  */
-export function isValidWatchableMedia(item: MediaItem): boolean {
+export function isValidWatchableMedia(item: MediaItem, uiLang: UiLang = 'ru'): boolean {
   if (!item.titleRu || item.titleRu === 'Без названия' || !item.posterUrl) {
     return false;
   }
@@ -993,11 +1053,13 @@ export function isValidWatchableMedia(item: MediaItem): boolean {
     return false;
   }
 
-  // Если нет русских букв в названии и описание отсутствует или слишком короткое - это нелокализованный тайтл без контента
-  const hasCyrillic = /[а-яА-ЯёЁ]/.test(item.titleRu);
-  const isOverviewEmpty = !item.overview || item.overview.includes('Описание отсутствует') || item.overview.trim().length < 15;
-  if (!hasCyrillic && isOverviewEmpty) {
-    return false;
+  // Для английской локали латинские названия допустимы без кириллицы
+  if (uiLang !== 'en') {
+    const hasCyrillic = /[а-яА-ЯёЁіїєґІЇЄҐ]/.test(item.titleRu);
+    const isOverviewEmpty = !item.overview || item.overview.includes('Описание отсутствует') || item.overview.trim().length < 15;
+    if (!hasCyrillic && isOverviewEmpty) {
+      return false;
+    }
   }
 
   return true;
@@ -1060,7 +1122,7 @@ export async function filterWithStreamCheck(items: MediaItem[]): Promise<MediaIt
 function buildTmdbDiscoverUrl(type: 'movie' | 'tv', filters: DiscoverFilters): string {
   const url = new URL(`https://api.themoviedb.org/3/discover/${type}`);
   url.searchParams.set('api_key', config.tmdbApiKey);
-  url.searchParams.set('language', 'ru-RU');
+  url.searchParams.set('language', toTmdbLanguage(filters.uiLang || 'ru'));
   url.searchParams.set('page', String(filters.page || 1));
 
   const today = new Date().toISOString().slice(0, 10);
@@ -1159,6 +1221,8 @@ export async function discoverMedia(filters: DiscoverFilters = {}): Promise<Medi
   seedDefaultCatalogIfNeeded();
   const page = Math.max(1, filters.page || 1);
   const type = filters.type || 'all';
+  const uiLang: UiLang = filters.uiLang || 'ru';
+  const tmdbLang = toTmdbLanguage(uiLang);
 
   if (config.tmdbApiKey) {
     try {
@@ -1168,7 +1232,7 @@ export async function discoverMedia(filters: DiscoverFilters = {}): Promise<Medi
       if (filters.actor && filters.actor.trim()) {
         try {
           const pRes = await fetch(
-            `https://api.themoviedb.org/3/search/person?api_key=${config.tmdbApiKey}&query=${encodeURIComponent(filters.actor.trim())}&language=ru-RU`
+            `https://api.themoviedb.org/3/search/person?api_key=${config.tmdbApiKey}&query=${encodeURIComponent(filters.actor.trim())}&language=${tmdbLang}`
           );
           if (pRes.ok) {
             const pData = await pRes.json();
@@ -1192,7 +1256,7 @@ export async function discoverMedia(filters: DiscoverFilters = {}): Promise<Medi
       // поэтому фильтрация по актеру должна всегда запрашивать персональные кредиты самого актера.
       if (actorPersonId) {
         const cRes = await fetch(
-          `https://api.themoviedb.org/3/person/${actorPersonId}/combined_credits?api_key=${config.tmdbApiKey}&language=ru-RU`
+          `https://api.themoviedb.org/3/person/${actorPersonId}/combined_credits?api_key=${config.tmdbApiKey}&language=${tmdbLang}`
         );
         if (cRes.ok) {
           const cData = await cRes.json();
@@ -1284,7 +1348,7 @@ export async function discoverMedia(filters: DiscoverFilters = {}): Promise<Medi
             return formatted;
           });
 
-          liveItems = liveItems.filter(isValidWatchableMedia);
+          liveItems = liveItems.filter((item) => isValidWatchableMedia(item, uiLang));
 
           const pageSize = 20;
           const startIndex = (page - 1) * pageSize;
@@ -1292,7 +1356,7 @@ export async function discoverMedia(filters: DiscoverFilters = {}): Promise<Medi
 
           const verified = await filterWithStreamCheck(candidateSlice);
           if (verified.length > 0) {
-            db.media.upsertMany(verified);
+            persistMediaSafely(verified, uiLang);
             return verified;
           }
         }
@@ -1348,11 +1412,11 @@ export async function discoverMedia(filters: DiscoverFilters = {}): Promise<Medi
           }
         }
 
-        liveItems = liveItems.filter(isValidWatchableMedia);
+        liveItems = liveItems.filter((item) => isValidWatchableMedia(item, uiLang));
         liveItems = await filterWithStreamCheck(liveItems);
 
         if (liveItems.length > 0) {
-          db.media.upsertMany(liveItems);
+          persistMediaSafely(liveItems, uiLang);
           return liveItems;
         }
       }
@@ -1378,7 +1442,7 @@ export async function discoverMedia(filters: DiscoverFilters = {}): Promise<Medi
   return DEFAULT_CATALOG;
 }
 
-export async function getTrendingMedia(category: 'all' | 'movie' | 'tv' = 'all', page: number = 1): Promise<MediaItem[]> {
+export async function getTrendingMedia(category: 'all' | 'movie' | 'tv' = 'all', page: number = 1, uiLang: UiLang = 'ru'): Promise<MediaItem[]> {
   seedDefaultCatalogIfNeeded();
   const catalogForCategory = category === 'all'
     ? DEFAULT_CATALOG
@@ -1387,15 +1451,15 @@ export async function getTrendingMedia(category: 'all' | 'movie' | 'tv' = 'all',
   if (config.tmdbApiKey) {
     try {
       const endpoint = category === 'all' ? 'trending/all/week' : `trending/${category}/week`;
-      const res = await fetch(`https://api.themoviedb.org/3/${endpoint}?api_key=${config.tmdbApiKey}&language=ru-RU&page=${page}`);
+      const res = await fetch(`https://api.themoviedb.org/3/${endpoint}?api_key=${config.tmdbApiKey}&language=${toTmdbLanguage(uiLang)}&page=${page}`);
       if (res.ok) {
         const data = await res.json();
         if (data.results && Array.isArray(data.results)) {
-          let liveItems = data.results.map((item: any) => formatTmdbItem(item)).filter(isValidWatchableMedia);
+          let liveItems = data.results.map((item: any) => formatTmdbItem(item)).filter((i: MediaItem) => isValidWatchableMedia(i, uiLang));
           liveItems = await filterWithStreamCheck(liveItems);
 
           if (liveItems.length > 0) {
-            db.media.upsertMany(liveItems);
+            persistMediaSafely(liveItems, uiLang);
           }
 
           if (page === 1) {
@@ -1414,7 +1478,7 @@ export async function getTrendingMedia(category: 'all' | 'movie' | 'tv' = 'all',
   return catalogForCategory;
 }
 
-export async function searchMedia(query: string): Promise<MediaItem[]> {
+export async function searchMedia(query: string, uiLang: UiLang = 'ru'): Promise<MediaItem[]> {
   seedDefaultCatalogIfNeeded();
   const cleanQuery = query.trim().toLowerCase();
   if (!cleanQuery) return [];
@@ -1423,7 +1487,7 @@ export async function searchMedia(query: string): Promise<MediaItem[]> {
   if (config.tmdbApiKey) {
     try {
       const res = await fetch(
-        `https://api.themoviedb.org/3/search/multi?api_key=${config.tmdbApiKey}&query=${encodeURIComponent(query)}&language=ru-RU`
+        `https://api.themoviedb.org/3/search/multi?api_key=${config.tmdbApiKey}&query=${encodeURIComponent(query)}&language=${toTmdbLanguage(uiLang)}`
       );
       if (res.ok) {
         const data = await res.json();
@@ -1431,10 +1495,10 @@ export async function searchMedia(query: string): Promise<MediaItem[]> {
           liveResults = data.results
             .filter((item: any) => item.media_type === 'movie' || item.media_type === 'tv')
             .map((item: any) => formatTmdbItem(item))
-            .filter(isValidWatchableMedia);
+            .filter((i: MediaItem) => isValidWatchableMedia(i, uiLang));
 
           if (liveResults.length > 0) {
-            db.media.upsertMany(liveResults);
+            persistMediaSafely(liveResults, uiLang);
           }
         }
       }
@@ -1448,12 +1512,77 @@ export async function searchMedia(query: string): Promise<MediaItem[]> {
       item.titleRu.toLowerCase().includes(cleanQuery) ||
       item.titleOrig.toLowerCase().includes(cleanQuery) ||
       item.genres.some((g) => g.toLowerCase().includes(cleanQuery))
-  );
+  ).map((item) => (uiLang === 'en' && item.titleOrig ? { ...item, titleRu: item.titleOrig } : item));
 
   const existingIds = new Set(localMatches.map((m) => m.tmdbId));
   const uniqueLive = liveResults.filter((r) => !existingIds.has(r.tmdbId));
 
   return [...localMatches, ...uniqueLive];
+}
+
+export async function getRandomMedia(params: {
+  userId: string;
+  type: 'movie' | 'tv';
+  genre?: string;
+  minRating?: number;
+  excludeWatched?: boolean;
+  excludeIds?: string[];
+  uiLang?: UiLang;
+}): Promise<MediaItem | null> {
+  seedDefaultCatalogIfNeeded();
+  const uiLang: UiLang = params.uiLang || 'ru';
+  const excludeSet = new Set<string>((params.excludeIds || []).filter(Boolean));
+  if (params.excludeWatched !== false) {
+    const records = db.tracking.getByUser(params.userId);
+    for (const r of records) {
+      if (r.status === 'completed' || r.status === 'dropped') {
+        excludeSet.add(r.media_id);
+      }
+    }
+  }
+
+  const maxPage = (params.genre && params.genre !== 'Все') || (params.minRating && params.minRating >= 7.5) ? 2 : 4;
+  const randomPage = 1 + Math.floor(Math.random() * maxPage);
+
+  let pool = await discoverMedia({
+    type: params.type,
+    sort: 'popularity',
+    genre: params.genre,
+    minRating: params.minRating,
+    page: randomPage,
+    uiLang,
+  });
+
+  let candidates = pool.filter((item) => item.type === params.type && !excludeSet.has(item.id));
+  if (candidates.length === 0 && randomPage > 1) {
+    pool = await discoverMedia({
+      type: params.type,
+      sort: 'popularity',
+      genre: params.genre,
+      minRating: params.minRating,
+      page: 1,
+      uiLang,
+    });
+    candidates = pool.filter((item) => item.type === params.type && !excludeSet.has(item.id));
+  }
+
+  if (candidates.length === 0) {
+    const local = db.media.filterCached({
+      type: params.type,
+      genre: params.genre,
+      minRating: params.minRating,
+      limit: 80,
+    });
+    candidates = local.filter((item) => item.type === params.type && !excludeSet.has(item.id));
+  }
+
+  if (candidates.length === 0) return null;
+  const picked = candidates[Math.floor(Math.random() * candidates.length)];
+  await enrichWithRealRatings(picked);
+  if (uiLang === 'en' && !getCachedLocalizedMeta(uiLang, picked.id) && picked.titleOrig) {
+    return { ...picked, titleRu: picked.titleOrig };
+  }
+  return picked;
 }
 
 // In-memory кэш персональных рекомендаций с TTL 10 минут и ограничением размера (1000 пользователей)
@@ -1589,23 +1718,57 @@ export async function getPersonalizedRecommendations(userId: string): Promise<Me
   return verifiedWatchable;
 }
 
-export async function getMediaDetails(id: string): Promise<MediaItem | null> {
+export async function getMediaDetails(id: string, uiLang: UiLang = 'ru'): Promise<MediaItem | null> {
   seedDefaultCatalogIfNeeded();
+
+  const applyLocalization = async (base: MediaItem): Promise<MediaItem> => {
+    if (uiLang === 'ru') return base;
+    const cachedLoc = getCachedLocalizedMeta(uiLang, base.id);
+    if (cachedLoc) {
+      return {
+        ...base,
+        titleRu: cachedLoc.title || (uiLang === 'en' ? base.titleOrig : base.titleRu),
+        overview: cachedLoc.overview || base.overview,
+        genres: cachedLoc.genres?.length ? cachedLoc.genres : base.genres,
+      };
+    }
+    if (config.tmdbApiKey && base.tmdbId) {
+      const data = await fetchTmdbJson(
+        `https://api.themoviedb.org/3/${base.type}/${base.tmdbId}?api_key=${config.tmdbApiKey}&language=${toTmdbLanguage(uiLang)}`
+      );
+      if (data) {
+        const title = data.title || data.name || (uiLang === 'en' ? base.titleOrig : base.titleRu);
+        const overview = data.overview || base.overview;
+        const localized: MediaItem = {
+          ...base,
+          titleRu: title,
+          overview,
+        };
+        setCachedLocalizedMeta(uiLang, localized);
+        return localized;
+      }
+    }
+    if (uiLang === 'en' && base.titleOrig) {
+      return { ...base, titleRu: base.titleOrig };
+    }
+    return base;
+  };
+
   const localMatch = DEFAULT_CATALOG.find((item) => item.id === id || String(item.tmdbId) === id || String(item.kpId) === id);
   if (localMatch) {
     // Данные из кэша (реальное качество от балансера, рейтинги от KP/OMDb)
     // важнее справочных значений эталонного каталога
     const cached = db.media.findById(id);
-    if (cached) {
-      return {
-        ...localMatch,
-        quality: cached.quality || localMatch.quality,
-        ratingKp: cached.ratingKp ?? localMatch.ratingKp,
-        ratingImdb: cached.ratingImdb || localMatch.ratingImdb,
-        ratingRt: cached.ratingRt ?? localMatch.ratingRt,
-      };
-    }
-    return localMatch;
+    const base = cached
+      ? {
+          ...localMatch,
+          quality: cached.quality || localMatch.quality,
+          ratingKp: cached.ratingKp ?? localMatch.ratingKp,
+          ratingImdb: cached.ratingImdb || localMatch.ratingImdb,
+          ratingRt: cached.ratingRt ?? localMatch.ratingRt,
+        }
+      : localMatch;
+    return applyLocalization(base);
   }
 
   // Проверяем кэш SQLite. Если для сериала в кэше нет данных о сезонах (сохранен с витрины
@@ -1614,7 +1777,7 @@ export async function getMediaDetails(id: string): Promise<MediaItem | null> {
   const needsFullTvDetails = cached && cached.type === 'tv' && (!cached.seasonsData || cached.seasonsData.length === 0);
   const needsCast = cached && (!cached.cast || cached.cast.length === 0);
   if (cached && (!config.tmdbApiKey || (!needsFullTvDetails && !needsCast))) {
-    return cached;
+    return applyLocalization(cached);
   }
 
   if (config.tmdbApiKey) {
@@ -1624,7 +1787,7 @@ export async function getMediaDetails(id: string): Promise<MediaItem | null> {
       const type = isTv ? 'tv' : 'movie';
 
       const res = await fetch(
-        `https://api.themoviedb.org/3/${type}/${numericId}?api_key=${config.tmdbApiKey}&language=ru-RU&append_to_response=credits,videos,external_ids`
+        `https://api.themoviedb.org/3/${type}/${numericId}?api_key=${config.tmdbApiKey}&language=${toTmdbLanguage(uiLang)}&append_to_response=credits,videos,external_ids`
       );
       if (res.ok) {
         const data = await res.json();
@@ -1638,7 +1801,11 @@ export async function getMediaDetails(id: string): Promise<MediaItem | null> {
               ratingRt: cached.ratingRt ?? detailed.ratingRt,
             }
           : detailed;
-        db.media.upsert(merged);
+        if (uiLang === 'ru' || !cached) {
+          db.media.upsert(merged);
+        } else {
+          setCachedLocalizedMeta(uiLang, merged);
+        }
         return merged;
       }
     } catch (err) {
@@ -1647,7 +1814,7 @@ export async function getMediaDetails(id: string): Promise<MediaItem | null> {
   }
 
   if (cached) {
-    return cached;
+    return applyLocalization(cached);
   }
 
   // Не найдено ни в каталоге, ни в кэше, ни в TMDB — честный 404 на роуте,
@@ -2033,14 +2200,14 @@ const CURATED_ACTORS: ActorSummary[] = [
   { name: 'Бенедикт Камбербэтч', knownFor: 'Шерлок, Доктор Стрэндж' },
 ];
 
-export async function searchActors(query?: string): Promise<ActorSummary[]> {
+export async function searchActors(query?: string, uiLang: UiLang = 'ru'): Promise<ActorSummary[]> {
   const cleanQ = (query || '').trim().toLowerCase();
 
   // 1. Поиск по TMDB, если есть API ключ и передан запрос
   if (config.tmdbApiKey && cleanQ.length >= 2) {
     try {
       const res = await fetch(
-        `https://api.themoviedb.org/3/search/person?api_key=${config.tmdbApiKey}&query=${encodeURIComponent(cleanQ)}&language=ru-RU`
+        `https://api.themoviedb.org/3/search/person?api_key=${config.tmdbApiKey}&query=${encodeURIComponent(cleanQ)}&language=${toTmdbLanguage(uiLang)}`
       );
       if (res.ok) {
         const data = await res.json();
@@ -2458,9 +2625,10 @@ export async function getPersonalReleases(userId: string): Promise<{
   return result;
 }
 
-export async function getUpcomingCatalog(type: 'all' | 'movie' | 'tv' = 'all'): Promise<MediaItem[]> {
+export async function getUpcomingCatalog(type: 'all' | 'movie' | 'tv' = 'all', uiLang: UiLang = 'ru'): Promise<MediaItem[]> {
   const now = Date.now();
-  const cached = upcomingCatalogCache.get(type);
+  const cacheKey = `${uiLang}:${type}`;
+  const cached = upcomingCatalogCache.get(cacheKey);
   if (cached && cached.expiresAt > now) {
     return cached.items;
   }
@@ -2475,7 +2643,7 @@ export async function getUpcomingCatalog(type: 'all' | 'movie' | 'tv' = 'all'): 
     const dateField = mediaType === 'movie' ? 'primary_release_date' : 'first_air_date';
     const pages = await Promise.all([1, 2, 3].map((p) =>
       fetchTmdbJson(
-        `https://api.themoviedb.org/3/discover/${mediaType}?api_key=${config.tmdbApiKey}&language=ru-RU&sort_by=popularity.desc&${dateField}.gte=${tomorrow}&${dateField}.lte=${maxDate}&page=${p}`
+        `https://api.themoviedb.org/3/discover/${mediaType}?api_key=${config.tmdbApiKey}&language=${toTmdbLanguage(uiLang)}&sort_by=popularity.desc&${dateField}.gte=${tomorrow}&${dateField}.lte=${maxDate}&page=${p}`
       )
     ));
     for (const page of pages) {
@@ -2502,17 +2670,21 @@ export async function getUpcomingCatalog(type: 'all' | 'movie' | 'tv' = 'all'): 
 
     // Требуем кириллицу в названии, осмысленное русское описание или высокую популярность
     // (у многих свежих/анонсированных спин-оффов русский перевод в TMDB появляется с задержкой)
-    const hasCyrillicTitle = /[а-яА-ЯёЁ]/.test(formatted.titleRu);
+    const hasCyrillicTitle = /[а-яА-ЯёЁіїєґІЇЄҐ]/.test(formatted.titleRu);
     const hasOverview = formatted.overview && !formatted.overview.includes('Описание отсутствует') && formatted.overview.trim().length >= 20;
     const isPopular = Number(raw.popularity || 0) >= 10;
-    if (!hasCyrillicTitle && !hasOverview && !isPopular) continue;
+    if (uiLang !== 'en' && !hasCyrillicTitle && !hasOverview && !isPopular) continue;
 
     seen.add(formatted.id);
     items.push(formatted);
   }
 
-  upcomingCatalogCache.set(type, { items: items.slice(0, 80), expiresAt: Date.now() + 6 * 60 * 60 * 1000 });
-  return items.slice(0, 80);
+  const sliced = items.slice(0, 80);
+  // Обязательно сохраняем предстоящие релизы в cached_media, чтобы при добавлении
+  // в «Буду смотреть» в личном кабинете всегда был постер, название и год
+  persistMediaSafely(sliced, uiLang);
+  upcomingCatalogCache.set(cacheKey, { items: sliced, expiresAt: Date.now() + 6 * 60 * 60 * 1000 });
+  return sliced;
 }
 
 

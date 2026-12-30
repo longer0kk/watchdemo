@@ -1,7 +1,65 @@
 import React, { useState } from 'react';
-import { Clock, Bookmark, CheckCircle, XCircle, Trash2, Pencil, Plus, X, Search, Star, RotateCcw } from 'lucide-react';
+import { Clock, Bookmark, CheckCircle, XCircle, Trash2, Pencil, Plus, X, Search, Star, RotateCcw, Film } from 'lucide-react';
 import { UserLists, UserMediaRecord, MediaItem } from '../types.js';
 import { api } from '../services/api.js';
+import { useI18n } from '../i18n.js';
+
+const CabinetPosterImg: React.FC<{ posterUrl?: string; title: string }> = ({ posterUrl, title }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (!posterUrl || failed) {
+    return (
+      <div style={{
+        width: '100%',
+        height: '100%',
+        background: 'linear-gradient(145deg, #1d1d22 0%, #111114 100%)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '14px',
+        textAlign: 'center',
+        gap: '8px',
+      }}>
+        <div style={{
+          width: '40px',
+          height: '40px',
+          borderRadius: '50%',
+          background: 'rgba(184, 50, 58, 0.15)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          <Film size={20} color="var(--accent)" />
+        </div>
+        <div style={{
+          fontSize: '12px',
+          fontWeight: 700,
+          color: 'var(--text-secondary)',
+          lineHeight: 1.3,
+          wordBreak: 'break-word',
+          display: '-webkit-box',
+          WebkitLineClamp: 3,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+        }}>
+          {title}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={posterUrl}
+      alt={title}
+      className="poster-img"
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  );
+};
 
 type ListStatus = 'watching' | 'planned' | 'completed' | 'dropped';
 type CabinetTypeFilter = 'all' | 'movie' | 'tv';
@@ -31,7 +89,9 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
   onSelectMedia,
   onRefreshLists,
 }) => {
+  const { t } = useI18n();
   const [internalTab, setInternalTab] = useState<ListStatus>(initialTab);
+  const statusLabel = (s: ListStatus) => t(`status.${s}`);
   const activeTab = controlledTab || internalTab;
 
   const handleTabClick = (tab: ListStatus) => {
@@ -179,7 +239,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
         marginBottom: '20px',
         color: '#ffffff',
       }}>
-        Мои списки
+        {t('cabinet.title')}
       </h1>
 
       {/* Вкладки + поиск для добавления */}
@@ -224,7 +284,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                 {tab === 'planned' && <Bookmark size={15} />}
                 {tab === 'completed' && <CheckCircle size={15} />}
                 {tab === 'dropped' && <XCircle size={15} />}
-                <span>{STATUS_LABELS[tab]} ({counts[tab]})</span>
+                <span>{statusLabel(tab)} ({counts[tab]})</span>
               </button>
             );
           })}
@@ -245,7 +305,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
             <input
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
-              placeholder="Добавить вручную: найдите фильм..."
+              placeholder={t('cabinet.addManualPlaceholder')}
               style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '13px', width: '100%' }}
             />
             {searchQuery && (
@@ -273,7 +333,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
             }}>
               {searchResults.length === 0 ? (
                 <div style={{ padding: '14px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                  {isSearching ? 'Поиск...' : 'Ничего не найдено'}
+                  {isSearching ? t('cabinet.searching') : t('cabinet.nothingFound')}
                 </div>
               ) : searchResults.map((item) => (
                 <button
@@ -292,26 +352,22 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                     textAlign: 'left',
                   }}
                 >
-                  <img
-                    src={item.posterUrl}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    style={{ width: '32px', height: '48px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 }}
-                  />
+                  <div style={{ width: '32px', height: '48px', borderRadius: '4px', overflow: 'hidden', flexShrink: 0, background: '#141417' }}>
+                    <CabinetPosterImg posterUrl={item.posterUrl} title={item.titleRu} />
+                  </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {item.titleRu}
                     </div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                      {item.releaseYear} • {item.type === 'tv' ? 'Сериал' : 'Фильм'}
+                      {item.releaseYear > 0 ? `${item.releaseYear} • ` : ''}{item.type === 'tv' ? t('common.series') : t('common.movie')}
                     </div>
                   </div>
                   <Plus size={15} color="var(--accent)" />
                 </button>
               ))}
               <div style={{ padding: '8px 12px', fontSize: '11px', color: 'var(--text-muted)' }}>
-                Добавляет в список «{STATUS_LABELS[activeTab]}»
+                {t('cabinet.addsToList', { list: statusLabel(activeTab) })}
               </div>
             </div>
           )}
@@ -335,7 +391,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
           {/* Переключатель: Все / Фильмы / Сериалы */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', marginRight: '2px' }}>
-              Тип:
+              {t('cabinet.typeLabel')}
             </span>
             <button
               type="button"
@@ -352,7 +408,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                 transition: 'var(--transition)',
               }}
             >
-              Все ({totalCount})
+              {t('common.all')} ({totalCount})
             </button>
             <button
               type="button"
@@ -369,7 +425,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                 transition: 'var(--transition)',
               }}
             >
-              Фильмы ({movieCount})
+              {t('common.movies')} ({movieCount})
             </button>
             <button
               type="button"
@@ -386,14 +442,14 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                 transition: 'var(--transition)',
               }}
             >
-              Сериалы ({tvCount})
+              {t('common.tvShows')} ({tvCount})
             </button>
           </div>
 
           {/* Сортировка по рейтингу и продолжительности */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
-              Сортировка:
+              {t('cabinet.sortLabel')}
             </span>
             <select
               value={sortBy}
@@ -410,11 +466,11 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                 cursor: 'pointer',
               }}
             >
-              <option value="default" style={{ background: '#121216', color: '#ffffff' }}>По дате (недавние)</option>
-              <option value="rating_desc" style={{ background: '#121216', color: '#ffffff' }}>★ По рейтингу (высокий сначала)</option>
-              <option value="rating_asc" style={{ background: '#121216', color: '#ffffff' }}>★ По рейтингу (низкий сначала)</option>
-              <option value="duration_desc" style={{ background: '#121216', color: '#ffffff' }}>⏱️ По продолжительности (длинные сначала)</option>
-              <option value="duration_asc" style={{ background: '#121216', color: '#ffffff' }}>⏱️ По продолжительности (короткие сначала)</option>
+              <option value="default" style={{ background: '#111113', color: '#ffffff' }}>{t('cabinet.sortDefault')}</option>
+              <option value="rating_desc" style={{ background: '#111113', color: '#ffffff' }}>{t('cabinet.sortRatingDesc')}</option>
+              <option value="rating_asc" style={{ background: '#111113', color: '#ffffff' }}>{t('cabinet.sortRatingAsc')}</option>
+              <option value="duration_desc" style={{ background: '#111113', color: '#ffffff' }}>{t('cabinet.sortDurationDesc')}</option>
+              <option value="duration_asc" style={{ background: '#111113', color: '#ffffff' }}>{t('cabinet.sortDurationAsc')}</option>
             </select>
 
             {/* Кнопка сброса при активных фильтрах списка */}
@@ -441,7 +497,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                 }}
               >
                 <RotateCcw size={12} />
-                <span>Сброс</span>
+                <span>{t('common.reset')}</span>
               </button>
             )}
           </div>
@@ -458,7 +514,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
           border: '1px dashed var(--border-highlight)',
           color: 'var(--text-muted)',
         }}>
-          В этом списке пока ничего нет. Добавьте через поиск выше или из каталога!
+          {t('cabinet.emptyList')}
         </div>
       ) : sortedRecords.length === 0 ? (
         <div style={{
@@ -470,7 +526,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
           color: 'var(--text-muted)',
         }}>
           <p style={{ marginBottom: '14px', fontSize: '14px', color: 'var(--text-primary)' }}>
-            В списке «{STATUS_LABELS[activeTab]}» нет записей категории «{typeFilter === 'movie' ? 'Фильмы' : 'Сериалы'}».
+            {t('cabinet.emptyCategory', { list: statusLabel(activeTab), type: typeFilter === 'movie' ? t('common.movies') : t('common.tvShows') })}
           </p>
           <button
             type="button"
@@ -478,7 +534,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
             className="btn-primary"
             style={{ fontSize: '13px', padding: '8px 18px' }}
           >
-            Показать все ({totalCount})
+            {t('cabinet.showAll', { count: totalCount })}
           </button>
         </div>
       ) : (
@@ -491,10 +547,10 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
             const durationMin = item.durationMinutes || (record.durationSeconds ? Math.round(record.durationSeconds / 60) : 0);
             const voiceSuffix = record.translationName ? ` • ${record.translationName}` : '';
             const watchLabel = item.type === 'tv'
-              ? `С${record.currentSeason}:Э${record.currentEpisode}${progressMin > 0 ? ` • ${progressMin} мин` : ' • Начато'}${voiceSuffix}`
+              ? `S${record.currentSeason}:E${record.currentEpisode}${progressMin > 0 ? ` • ${progressMin} ${t('common.min')}` : ` • ${t('cabinet.started')}`}${voiceSuffix}`
               : progressMin > 0
-                ? (durationMin > 0 ? `Просмотрено ${progressMin} из ${durationMin} мин${voiceSuffix}` : `Просмотрено ${progressMin} мин${voiceSuffix}`)
-                : `Начато${voiceSuffix}`;
+                ? (durationMin > 0 ? `${t('cabinet.watchedOf', { p: progressMin, d: durationMin })}${voiceSuffix}` : `${t('cabinet.watchedMin', { p: progressMin })}${voiceSuffix}`)
+                : `${t('cabinet.started')}${voiceSuffix}`;
 
             return (
               <div
@@ -511,7 +567,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
               >
                 {/* Постер 2:3 */}
                 <div className="poster-container" style={{ border: '1px solid var(--border-subtle)' }}>
-                  <img src={item.posterUrl} alt={item.titleRu} className="poster-img" loading="lazy" decoding="async" />
+                  <CabinetPosterImg posterUrl={item.posterUrl} title={item.titleRu} />
 
                   {/* Рейтинг плашка в углу постера */}
                   {(item.ratingKp || item.ratingImdb) && (
@@ -550,7 +606,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                   }}>
                     <button
                       onClick={(e) => { e.stopPropagation(); setEditingRecord(record); }}
-                      title="Редактировать"
+                      title={t('cabinet.edit')}
                       className="cab-act-btn cab-edit-btn"
                       style={{
                         width: '30px',
@@ -569,7 +625,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); handleRemove(record.mediaId); }}
-                      title="Удалить из списка"
+                      title={t('cabinet.remove')}
                       className="cab-act-btn cab-delete-btn"
                       style={{
                         width: '30px',
@@ -655,12 +711,12 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
                     gap: '6px',
                     flexWrap: 'wrap',
                   }}>
-                    <span>{item.releaseYear} • {item.type === 'tv' ? 'Сериал' : 'Фильм'}</span>
+                    <span>{item.releaseYear > 0 ? `${item.releaseYear} • ` : ''}{item.type === 'tv' ? t('common.series') : t('common.movie')}</span>
                     {durationMin > 0 && (
-                      <span style={{ color: 'var(--text-muted)' }}>• {durationMin} мин</span>
+                      <span style={{ color: 'var(--text-muted)' }}>• {durationMin} {t('common.min')}</span>
                     )}
                     {item.type === 'tv' && (activeTab === 'watching' || activeTab === 'completed') && (
-                      <span>• С{record.currentSeason}:Э{record.currentEpisode}</span>
+                      <span>• S{record.currentSeason}:E{record.currentEpisode}</span>
                     )}
                   </div>
                 </div>
@@ -690,6 +746,7 @@ const EditRecordModal: React.FC<{
   onClose: () => void;
   onSave: (data: { status: ListStatus; progressMinutes: number; durationMinutes: number; season: number; episode: number }) => void;
 }> = ({ record, currentTab, onClose, onSave }) => {
+  const { t } = useI18n();
   const [status, setStatus] = useState<ListStatus>(currentTab);
   const [progressMinutes, setProgressMinutes] = useState(Math.round((record.progressSeconds || 0) / 60));
   const [durationMinutes, setDurationMinutes] = useState(Math.round((record.durationSeconds || 0) / 60) || record.media.durationMinutes || 0);
@@ -725,7 +782,7 @@ const EditRecordModal: React.FC<{
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px' }}>
           <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', fontWeight: 700, color: '#ffffff' }}>
-            Редактировать: {record.media.titleRu}
+            {t('cabinet.editTitle', { title: record.media.titleRu })}
           </h2>
           <button onClick={onClose} className="btn-icon"><X size={18} /></button>
         </div>
@@ -733,11 +790,11 @@ const EditRecordModal: React.FC<{
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-              Статус
+              {t('cabinet.editStatus')}
             </label>
             <select value={status} onChange={(e) => setStatus(e.target.value as ListStatus)} style={inputStyle}>
               {(['watching', 'planned', 'completed', 'dropped'] as ListStatus[]).map((s) => (
-                <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+                <option key={s} value={s}>{t(`status.${s}`)}</option>
               ))}
             </select>
           </div>
@@ -745,7 +802,7 @@ const EditRecordModal: React.FC<{
           <div style={{ display: 'flex', gap: '12px' }}>
             <div style={{ flex: 1 }}>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Просмотрено (мин)
+                {t('cabinet.editProgress')}
               </label>
               <input
                 type="number"
@@ -757,7 +814,7 @@ const EditRecordModal: React.FC<{
             </div>
             <div style={{ flex: 1 }}>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                Длительность (мин)
+                {t('cabinet.editDuration')}
               </label>
               <input
                 type="number"
@@ -773,7 +830,7 @@ const EditRecordModal: React.FC<{
             <div style={{ display: 'flex', gap: '12px' }}>
               <div style={{ flex: 1 }}>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                  Сезон
+                  {t('cabinet.editSeason')}
                 </label>
                 <input
                   type="number"
@@ -785,7 +842,7 @@ const EditRecordModal: React.FC<{
               </div>
               <div style={{ flex: 1 }}>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                  Серия
+                  {t('cabinet.editEpisode')}
                 </label>
                 <input
                   type="number"
@@ -799,7 +856,7 @@ const EditRecordModal: React.FC<{
           )}
 
           <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-            Прогресс: {durationMinutes > 0 ? Math.min(100, Math.round((progressMinutes / durationMinutes) * 100)) : 0}%
+            {t('cabinet.editProgressPercent', { p: durationMinutes > 0 ? Math.min(100, Math.round((progressMinutes / durationMinutes) * 100)) : 0 })}
           </div>
 
           <button
@@ -807,7 +864,7 @@ const EditRecordModal: React.FC<{
             className="btn-primary"
             style={{ width: '100%', justifyContent: 'center', padding: '12px 0', marginTop: '6px' }}
           >
-            Сохранить
+            {t('common.save')}
           </button>
         </div>
       </div>

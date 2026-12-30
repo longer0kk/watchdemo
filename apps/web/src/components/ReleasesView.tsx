@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { MediaItem, PersonalReleaseItem, ReleasesData } from '../types.js';
 import { api } from '../services/api.js';
+import { useI18n } from '../i18n.js';
 
 interface ReleasesViewProps {
   onSelectMedia: (item: MediaItem, target?: { season: number; episode: number }) => void;
@@ -79,6 +80,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
   onBookmarkToggle,
   plannedIds,
 }) => {
+  const { lang, t } = useI18n();
   const [subTab, setSubTab] = useState<ReleasesTab>('personal');
   const [typeFilter, setTypeFilter] = useState<UpcomingTypeFilter>('all');
   const [sortBy, setSortBy] = useState<UpcomingSort>('popular');
@@ -123,7 +125,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
       });
 
     return () => controller.abort();
-  }, []);
+  }, [lang]);
 
   const handleOpenPersonalRelease = (rel: PersonalReleaseItem) => {
     if (rel.isAvailableNow && (rel.kind === 'new_season' || rel.kind === 'new_episode') && rel.targetSeason && rel.targetEpisode) {
@@ -158,7 +160,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
           color: '#ffffff',
           marginBottom: '6px',
         }}>
-          Продолжения и Премьеры
+          {t('releases.title')}
         </h1>
         <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
           Новые сезоны, серии и сиквелы из ваших просмотренных тайтлов, а также самые ожидаемые мировые премьеры
@@ -196,7 +198,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
           }}
         >
           <Sparkles size={16} />
-          <span>Новое из просмотренного</span>
+          <span>{t('releases.tabPersonal')}</span>
           {personalTotal > 0 && (
             <span style={{
               background: subTab === 'personal' ? 'rgba(255, 255, 255, 0.22)' : 'var(--accent)',
@@ -233,7 +235,7 @@ export const ReleasesView: React.FC<ReleasesViewProps> = ({
           }}
         >
           <Calendar size={16} />
-          <span>Популярные предстоящие новинки</span>
+          <span>{t('releases.tabUpcoming')}</span>
           {data.upcomingCatalog.length > 0 && (
             <span style={{
               background: subTab === 'upcoming' ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.08)',

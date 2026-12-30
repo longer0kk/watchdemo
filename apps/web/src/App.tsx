@@ -14,6 +14,8 @@ import { TrailerModal } from './components/TrailerModal.js';
 import { MediaItem, MediaListStatus, User, UserLists } from './types.js';
 import { Home, Clock as ClockIcon, Bookmark as BookmarkIcon, Sparkles, BarChart3 } from 'lucide-react';
 import { api } from './services/api.js';
+import { useI18n } from './i18n.js';
+import { RandomPickerModal } from './components/RandomPickerModal.js';
 
 // ===== Hash-роутинг: у каждой страницы свой URL, F5 не сбрасывает на главную =====
 // #/ — каталог, #/m/<mediaId> — страница фильма, #/cabinet/<tab> — личный кабинет, #/releases — продолжения и премьеры, #/stats — статистика
@@ -56,6 +58,7 @@ function navigateTo(route: Route) {
 const LOGOUT_PENDING = 'watchdemo_logout_pending';
 
 export const App: React.FC = () => {
+  const { t } = useI18n();
   const [logout, setLogout] = useState<'idle' | 'pending' | 'failed'>(() => {
     try { return localStorage.getItem(LOGOUT_PENDING) ? 'failed' : 'idle'; }
     catch { return 'idle'; }
@@ -89,10 +92,10 @@ export const App: React.FC = () => {
   if (logout === 'idle') return <Cinema onLogout={handleLogout} />;
   return (
     <main style={{ minHeight: '100vh', display: 'grid', placeContent: 'center', textAlign: 'center', padding: 24 }}>
-      {logout === 'pending' ? <p role="status">Выходим из аккаунта…</p> : (
+      {logout === 'pending' ? <p role="status">{t('logout.pending')}</p> : (
         <>
-          <p role="alert">Выход не подтверждён. Аккаунт может оставаться открытым на этом устройстве.</p>
-          <button className="btn-primary" style={{ margin: '16px auto' }} onClick={handleLogout}>Повторить выход</button>
+          <p role="alert">{t('logout.failed')}</p>
+          <button className="btn-primary" style={{ margin: '16px auto' }} onClick={handleLogout}>{t('logout.retry')}</button>
         </>
       )}
     </main>
@@ -100,6 +103,7 @@ export const App: React.FC = () => {
 };
 
 const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
+  const { lang, t } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [activeNavTab, setActiveNavTab] = useState<string>('catalog');
   const [catalogSort, setCatalogSort] = useState<CatalogSort>('trending');
@@ -131,6 +135,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
   // Модальные окна
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isRandomPickerOpen, setIsRandomPickerOpen] = useState(false);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   // Сайт закрытый: пока сессия не проверена — показываем загрузку
   const [isAuthChecking, setIsAuthChecking] = useState(true);
@@ -192,17 +197,17 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   // У каждой страницы — свой заголовок вкладки браузера
   useEffect(() => {
     if (selectedMedia) {
-      document.title = `${selectedMedia.titleRu} (${selectedMedia.releaseYear}) — Watch Demo`;
+      document.title = t('title.media', { title: selectedMedia.titleRu, year: selectedMedia.releaseYear });
     } else if (activeNavTab === 'stats') {
-      document.title = 'Статистика — Watch Demo';
+      document.title = t('title.stats');
     } else if (activeNavTab === 'releases') {
-      document.title = 'Продолжения и Премьеры — Watch Demo';
+      document.title = t('title.releases');
     } else if (activeNavTab === 'watching' || activeNavTab === 'planned') {
-      document.title = 'Мои списки — Watch Demo';
+      document.title = t('title.lists');
     } else {
-      document.title = 'Watch Demo — Онлайн-кинотеатр';
+      document.title = t('title.home');
     }
-  }, [selectedMedia, activeNavTab]);
+  }, [selectedMedia, activeNavTab, t]);
 
   // Разовая чистка: прежний переключатель акцентной темы убран, остается фиолетовый
   useEffect(() => {
@@ -298,7 +303,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     return () => {
       controller.abort();
     };
-  }, [user, typeFilter, catalogSort, selectedGenre, debouncedYearRating, debouncedActor]);
+  }, [user, lang, typeFilter, catalogSort, selectedGenre, debouncedYearRating, debouncedActor]);
 
   // Подгрузка следующей страницы ("Загрузить ещё")
   const handleLoadMore = async () => {
@@ -473,7 +478,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         color: 'var(--text-muted)',
         fontSize: '14px',
       }}>
-        Загрузка...
+        {t('common.loading')}
       </div>
     );
   }
@@ -587,7 +592,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <ClockIcon size={18} color="var(--accent)" />
                     <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                      Продолжить просмотр
+                      {t('home.continueWatching')}
                     </span>
                     <span style={{
                       fontSize: '11px',
@@ -613,7 +618,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                       transition: 'var(--transition)',
                     }}
                   >
-                    Все в кабинете →
+                    {t('home.allInCabinet')}
                   </button>
                 </div>
 
@@ -676,10 +681,10 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                           textOverflow: 'ellipsis',
                         }}>
                           {rec.media.type === 'tv'
-                            ? `Сезон ${rec.currentSeason}, Эпизод ${rec.currentEpisode}${rec.translationName ? ` · ${rec.translationName}` : ''}`
+                            ? `${t('home.seasonEpisode', { s: rec.currentSeason, e: rec.currentEpisode })}${rec.translationName ? ` · ${rec.translationName}` : ''}`
                             : rec.remainingMinutes > 0
-                              ? `Осталось ~${rec.remainingMinutes} мин`
-                              : `${rec.percent}% просмотрено`}
+                              ? t('home.remainingMin', { m: rec.remainingMinutes })
+                              : t('home.percentWatched', { p: rec.percent })}
                         </span>
                         <div style={{
                           height: '4px',
@@ -727,6 +732,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               onActorChange={(actor) => setActorFilter(actor)}
               onResetFilters={handleResetFilters}
               hasActiveFilters={hasActiveFilters}
+              onOpenRandomPicker={() => setIsRandomPickerOpen(true)}
             />
 
             {/* Заголовок для вкладки рекомендаций */}
@@ -745,18 +751,18 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                 fontWeight: 600,
               }}>
                 <span style={{ fontSize: '16px' }}>✨</span>
-                <span>Персональные рекомендации ({displayedItems.length}), сформированные на основе ваших просмотров, оценок и любимых жанров</span>
+                <span>{t('home.recommendationsBanner', { count: displayedItems.length })}</span>
               </div>
             )}
 
             {/* Сетка постеров высокой плотности */}
             {isLoadingMedia ? (
               <div style={{ textAlign: 'center', padding: '80px', color: 'var(--text-muted)' }}>
-                Загрузка коллекции фильмов...
+                {t('home.loadingCatalog')}
               </div>
             ) : displayedItems.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '80px', color: 'var(--text-muted)' }}>
-                По выбранным фильтрам ничего не найдено. Попробуйте изменить параметры или сбросить фильтры.
+                {t('home.emptyCatalog')}
               </div>
             ) : (
               <>
@@ -800,9 +806,9 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                       }}
                     >
                       {isLoadingMore ? (
-                        <span>Загрузка следующих фильмов...</span>
+                        <span>{t('home.loadingMore')}</span>
                       ) : (
-                        <span>Показать ещё новинки</span>
+                        <span>{t('home.loadMore')}</span>
                       )}
                     </button>
                   </div>
@@ -824,7 +830,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <div className="bnv-icon-wrap">
               <Home size={20} />
             </div>
-            <span>Каталог</span>
+            <span>{t('nav.catalog')}</span>
           </button>
           <button
             type="button"
@@ -837,7 +843,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                 <i className="bnv-badge">{userLists.watching!.length}</i>
               )}
             </div>
-            <span>Смотрю</span>
+            <span>{t('nav.watchingShort')}</span>
           </button>
           <button
             type="button"
@@ -850,7 +856,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                 <i className="bnv-badge">{userLists.planned!.length}</i>
               )}
             </div>
-            <span>Буду смотреть</span>
+            <span>{t('nav.planned')}</span>
           </button>
           <button
             type="button"
@@ -860,7 +866,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <div className="bnv-icon-wrap">
               <Sparkles size={20} />
             </div>
-            <span>Премьеры</span>
+            <span>{t('nav.releases')}</span>
           </button>
           <button
             type="button"
@@ -870,7 +876,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <div className="bnv-icon-wrap">
               <BarChart3 size={20} />
             </div>
-            <span>Статистика</span>
+            <span>{t('nav.stats')}</span>
           </button>
         </nav>
       )}
@@ -888,6 +894,14 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       <TrailerModal
         youtubeKey={trailerKey}
         onClose={() => setTrailerKey(null)}
+      />
+
+      <RandomPickerModal
+        isOpen={isRandomPickerOpen}
+        onClose={() => setIsRandomPickerOpen(false)}
+        onSelectMedia={(item) => navigateTo({ view: 'media', mediaId: item.id })}
+        plannedItems={userLists.planned || []}
+        watchedIds={watchedIdSet}
       />
     </div>
   );
