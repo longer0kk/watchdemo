@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Clock, Bookmark, CheckCircle, XCircle, Trash2, Pencil, Plus, X, Search, Star, RotateCcw, Film } from 'lucide-react';
+import { Clock, Bookmark, CheckCircle, XCircle, Trash2, Pencil, Plus, X, Search, Star, RotateCcw, Film, Dices } from 'lucide-react';
 import { UserLists, UserMediaRecord, MediaItem } from '../types.js';
 import { api } from '../services/api.js';
 import { useI18n } from '../i18n.js';
@@ -72,6 +72,7 @@ interface UserCabinetViewProps {
   lists: UserLists;
   onSelectMedia: (item: MediaItem) => void;
   onRefreshLists: () => Promise<void> | void;
+  onOpenRandomPicker?: () => void;
 }
 
 const STATUS_LABELS: Record<ListStatus, string> = {
@@ -88,6 +89,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
   lists,
   onSelectMedia,
   onRefreshLists,
+  onOpenRandomPicker,
 }) => {
   const { t } = useI18n();
   const [internalTab, setInternalTab] = useState<ListStatus>(initialTab);
@@ -290,8 +292,37 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
           })}
         </div>
 
-        {/* Поиск для ручного добавления */}
-        <div className="cab-search-box" style={{ position: 'relative', minWidth: '240px' }}>
+        {/* Поиск для ручного добавления + кнопка случайного выбора в «Буду дивитись» */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {activeTab === 'planned' && onOpenRandomPicker && (
+            <button
+              type="button"
+              onClick={onOpenRandomPicker}
+              disabled={(lists.planned?.length || 0) === 0}
+              title={t('filters.randomPickTitle')}
+              style={{
+                padding: '8px 14px',
+                borderRadius: 'var(--radius-md)',
+                fontSize: '13px',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                color: '#ffffff',
+                background: (lists.planned?.length || 0) === 0
+                  ? 'var(--bg-card)'
+                  : 'linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%)',
+                border: `1px solid ${(lists.planned?.length || 0) === 0 ? 'var(--border-subtle)' : 'var(--accent)'}`,
+                opacity: (lists.planned?.length || 0) === 0 ? 0.5 : 1,
+                cursor: (lists.planned?.length || 0) === 0 ? 'not-allowed' : 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Dices size={16} />
+              <span>{t('filters.randomPick')}</span>
+            </button>
+          )}
+          <div className="cab-search-box" style={{ position: 'relative', minWidth: '240px' }}>
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -371,6 +402,7 @@ export const UserCabinetView: React.FC<UserCabinetViewProps> = ({
               </div>
             </div>
           )}
+        </div>
         </div>
       </div>
 

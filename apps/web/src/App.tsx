@@ -560,6 +560,7 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             lists={userLists}
             onSelectMedia={(item) => navigateTo({ view: 'media', mediaId: item.id })}
             onRefreshLists={loadUserLists}
+            onOpenRandomPicker={() => setIsRandomPickerOpen(true)}
           />
         ) : (
           /* 3. Каталог в стиле Kinojump */
@@ -732,7 +733,6 @@ const Cinema: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               onActorChange={(actor) => setActorFilter(actor)}
               onResetFilters={handleResetFilters}
               hasActiveFilters={hasActiveFilters}
-              onOpenRandomPicker={() => setIsRandomPickerOpen(true)}
             />
 
             {/* Заголовок для вкладки рекомендаций */}

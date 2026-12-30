@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, TrendingUp, Compass, User, X, RotateCcw, ChevronDown, Check, Loader2, Calendar, Star, BookmarkCheck, EyeOff, Dices } from 'lucide-react';
+import { Sparkles, TrendingUp, Compass, User, X, RotateCcw, ChevronDown, Check, Loader2, Calendar, Star, BookmarkCheck, EyeOff } from 'lucide-react';
 import { api } from '../services/api.js';
 import { useI18n } from '../i18n.js';
 
@@ -79,7 +79,6 @@ interface FiltersProps {
   onActorChange: (actor: string) => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
-  onOpenRandomPicker?: () => void;
 }
 
 const GENRES = [
@@ -154,7 +153,6 @@ export const Filters: React.FC<FiltersProps> = ({
   onActorChange,
   onResetFilters,
   hasActiveFilters,
-  onOpenRandomPicker,
 }) => {
   const { t, translateGenre } = useI18n();
   const [isActorDropdownOpen, setIsActorDropdownOpen] = useState(false);
@@ -412,32 +410,6 @@ export const Filters: React.FC<FiltersProps> = ({
             <Compass size={16} />
             <span>{t('filters.forYou')}</span>
           </button>
-
-          {onOpenRandomPicker && (
-            <button
-              type="button"
-              onClick={onOpenRandomPicker}
-              className="filter-tab-btn"
-              title={t('filters.randomPickTitle')}
-              style={{
-                padding: '8px 14px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '14px',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                color: 'var(--accent-soft)',
-                background: 'rgba(184, 50, 58, 0.12)',
-                border: '1px solid rgba(184, 50, 58, 0.35)',
-                cursor: 'pointer',
-                transition: 'var(--transition)',
-              }}
-            >
-              <Dices size={16} />
-              <span>{t('filters.randomPick')}</span>
-            </button>
-          )}
         </div>
 
         {/* Правая часть: Актер, Год, Рейтинг, Тип и Сброс */}
